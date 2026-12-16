@@ -302,7 +302,7 @@ function seg(id,key,num){$(id).addEventListener('click',e=>{const b=e.target.clo
 seg('#modeSeg','mode');seg('#oppSeg','opp',1);seg('#goalSeg','goal',1);
 function showBest(){const b=store.get('oyster-best-'+cfg.opp+'-'+cfg.goal);$('#best').textContent=cfg.mode==='cpu'&&b?`${OPP[cfg.opp].name}に${cfg.goal}個勝負で勝った最速記録 ${b.toFixed(2)}秒`:''}
 showBest();
-$('#start').addEventListener('click',()=>game.start());
+$('#start').addEventListener('click',()=>{window.__siteStart&&__siteStart();game.start()});
 $('#again').addEventListener('click',()=>game.start());
 $('#toMenu').addEventListener('click',menu);
 $('#quit').addEventListener('click',menu);
@@ -310,6 +310,7 @@ addEventListener('keydown',e=>{if(e.code!=='Space'||!game.running)return;e.preve
 window.__sitePlaying=()=>{try{return !!(game.running||game.cd>0)}catch(e){return false}};
 }
 </script>
-<script src="../../js/site.js" data-retry="#again" data-delay="60" data-near="#quit"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="kaki" data-retry="#again" data-delay="60" data-near="#quit"></script>
 </body>
 </html>

@@ -110,7 +110,7 @@ function say(t,c='#fff',life=1.4){banner={t,c,life,max:life}}
 function pop(x,y,t,c='#fff'){texts.push({x,y,t,c,life:0.9})}
 
 // ---------- match flow ----------
-function start(){
+function start(){window.__siteStart&&__siteStart();
   st.pts={P:0,C:0};st.games={P:0,C:0};st.server='P';st.mode='play';
   resetChar(P);resetChar(C);bullets=[];fx=[];texts=[];
   $('ov').classList.add('h');newPoint();say('試合開始！','#ffd23f');
@@ -403,6 +403,7 @@ requestAnimationFrame(loop);
 window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
 }
 </script>
-<script src="../../js/site.js" data-retry="#go" data-delay="60" data-pause="top:62px;left:8px"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="tennis1" data-retry="#go" data-delay="60" data-pause="top:62px;left:8px"></script>
 </body>
 </html>

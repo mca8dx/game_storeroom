@@ -312,7 +312,7 @@ body{background:#1c120d;color:var(--paper);font-family:"M PLUS Rounded 1c","Hira
     setTimeout(() => { if (seats[i] === c) { seats[i] = null; renderSeat(i); } }, 700);
   }
 
-  function start() {
+  function start() {window.__siteStart&&__siteStart();
     st = { mode: 'play', t: 0, score: 0, served: 0, left: 0, burnt: 0, level: 0, next: 1.2, cid: 0 };
     seats = [null, null, null];
     $('counter').innerHTML = '';
@@ -383,9 +383,11 @@ body{background:#1c120d;color:var(--paper);font-family:"M PLUS Rounded 1c","Hira
   }
   $('go').addEventListener('click', start);
   requestAnimationFrame(t => { lt = t; loop(t); });
+window.__siteScore=()=>{try{return st.score}catch(e){return 0}};
 window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
 }
 </script>
-<script src="../../js/site.js" data-retry="#again" data-delay="60" data-pause="bottom:96px;right:10px"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="bugyo" data-retry="#again" data-delay="60" data-pause="bottom:96px;right:10px"></script>
 </body>
 </html>

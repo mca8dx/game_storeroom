@@ -93,6 +93,9 @@ h2 small{font-family:"M PLUS Rounded 1c",sans-serif;font-size:12px;color:var(--s
 .card[hidden]{display:none}
 .tags{display:flex;gap:4px;flex-wrap:wrap}
 .tags .tag{font-size:10px;font-weight:800;color:var(--sub);background:var(--soft);border-radius:999px;padding:1px 8px}
+.hi{font-size:12px;font-weight:800;color:var(--org)}
+.badge.hot{background:var(--org);color:#fff}
+.pickup .grid{margin-bottom:4px}
 footer{margin:48px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);text-align:center;color:#9a94ab;font-size:12px}
 footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
 </style>
@@ -100,7 +103,8 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
      crossorigin="anonymous"></script>
 </head>
 <body>
-<script>window.ADS={mode:'off'};if(ADS.mode==='off')document.documentElement.classList.add('ads-off')</script>
+<script src="js/config.js"></script>
+<script>if(window.ADS.mode==='off')document.documentElement.classList.add('ads-off')</script>
 
 <div class="wrap">
   <header>
@@ -118,6 +122,12 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     </ul>
   </section>
 
+  <section class="shelf pickup" id="pickup" hidden>
+    <h2>ピックアップ</h2>
+    <p class="note">この1時間でよく遊ばれているゲーム</p>
+    <div class="grid" id="pgrid"></div>
+  </section>
+
   <div class="ad"><div class="tag">広告</div><div class="slot"><b>バナー広告枠</b>ゲーム選択画面の広告がここに入ります</div></div>
 
   <section class="shelf">
@@ -126,23 +136,23 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     <div class="grid">
       <a class="card" href="games/tennis4/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/tennis4.jpg" alt="ジジイ銃撃戦テニス4の画面" loading="lazy"><span class="badge new">最新作</span></div>
-        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス4</div><div class="desc">舞台は宇宙。テニスボールを撃ち、弾を打ち返して、エイリアンと仲良くなる縦シューティング。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス4</div><div class="hi" data-hi="tennis4" hidden></div><div class="desc">舞台は宇宙。テニスボールを撃ち、弾を打ち返して、エイリアンと仲良くなる縦シューティング。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/tennis3/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/tennis3.jpg" alt="ジジイ銃撃戦テニス3の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス3</div><div class="desc">海底基地に押し寄せる魚やカニをサーブで撃退。全5ステージ＋竜宮城の裏ステージ。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス3</div><div class="hi" data-hi="tennis3" hidden></div><div class="desc">海底基地に押し寄せる魚やカニをサーブで撃退。全5ステージ＋竜宮城の裏ステージ。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/tennis2/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/tennis2.jpg" alt="ジジイ銃撃戦テニス2の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス2</div><div class="desc">夜のテニスコートにゾンビの群れ。ラリーを続けるほど強くなる防衛アクション。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス2</div><div class="hi" data-hi="tennis2" hidden></div><div class="desc">夜のテニスコートにゾンビの群れ。ラリーを続けるほど強くなる防衛アクション。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/futsal/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/futsal.jpg" alt="ジジイ銃撃戦フットサルの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦フットサル</div><div class="desc">銃がわからないので蹴る。体育館でボールを蹴ってゾンビをまとめてなぎ倒せ。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦フットサル</div><div class="hi" data-hi="futsal" hidden></div><div class="desc">銃がわからないので蹴る。体育館でボールを蹴ってゾンビをまとめてなぎ倒せ。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/tennis1/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/tennis1.jpg" alt="ジジイ銃撃戦テニスの画面" loading="lazy"><span class="badge">第1作</span></div>
-        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス</div><div class="desc">ラケットの代わりに拳銃。相手に当てれば入れ歯が飛ぶ、じいさん同士の真剣勝負。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス</div><div class="hi" data-hi="tennis1" hidden></div><div class="desc">ラケットの代わりに拳銃。相手に当てれば入れ歯が飛ぶ、じいさん同士の真剣勝負。</div><span class="play">あそぶ ▶</span></div>
       </a>
     </div>
   </section>
@@ -155,19 +165,19 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     <div class="grid" id="ggrid">
       <a class="card" href="games/bugyo/index.html" data-genres="飲食">
         <div class="thumb"><img src="thumbs/bugyo.jpg" alt="焼肉奉行の画面" loading="lazy"><span class="badge new">NEW</span></div>
-        <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">焼肉奉行</div><div class="desc">注文どおりに肉を焼いて出す焼肉屋ゲーム。生焼けは即アウト、焦がしすぎも、待たせすぎもダメ。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">焼肉奉行</div><div class="hi" data-hi="bugyo" hidden></div><div class="desc">注文どおりに肉を焼いて出す焼肉屋ゲーム。生焼けは即アウト、焦がしすぎも、待たせすぎもダメ。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/kaki/index.html" data-genres="飲食">
         <div class="thumb"><img src="thumbs/kaki.jpg" alt="牡蠣むき早対決の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">牡蠣むき早対決</div><div class="desc">刺す・こじ開ける・切る。CPU職人や隣の友だちと牡蠣むきの速さを競う。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">牡蠣むき早対決</div><div class="hi" data-hi="kaki" hidden></div><div class="desc">刺す・こじ開ける・切る。CPU職人や隣の友だちと牡蠣むきの速さを競う。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/pictogram/index.html" data-genres="日常">
         <div class="thumb"><img src="thumbs/pictogram.jpg" alt="ピクトグラム仕分けの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">ピクトグラム仕分け</div><div class="desc">エスカレーターかエレベーターか。駅の案内図を左右にスワイプで仕分ける反射ゲーム。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">ピクトグラム仕分け</div><div class="hi" data-hi="pictogram" hidden></div><div class="desc">エスカレーターかエレベーターか。駅の案内図を左右にスワイプで仕分ける反射ゲーム。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/urinal/index.html" data-genres="日常">
         <div class="thumb"><img src="thumbs/urinal.jpg" alt="的を狙え 小便器チャレンジの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">的を狙え 小便器チャレンジ</div><div class="desc">ハエの的を狙って一発勝負。終盤は勢いが落ちるので上を狙って補正しよう。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">的を狙え 小便器チャレンジ</div><div class="hi" data-hi="urinal" hidden></div><div class="desc">ハエの的を狙って一発勝負。終盤は勢いが落ちるので上を狙って補正しよう。</div><span class="play">あそぶ ▶</span></div>
       </a>
     </div>
   </section>
@@ -177,14 +187,42 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     © 2026 ミニゲーム保管庫
   </footer>
 </div>
+<script id="catalog" type="application/json">[{"id": "tennis4", "title": "ジジイ銃撃戦テニス4"}, {"id": "tennis3", "title": "ジジイ銃撃戦テニス3"}, {"id": "tennis2", "title": "ジジイ銃撃戦テニス2"}, {"id": "futsal", "title": "ジジイ銃撃戦フットサル"}, {"id": "tennis1", "title": "ジジイ銃撃戦テニス"}, {"id": "bugyo", "title": "焼肉奉行"}, {"id": "kaki", "title": "牡蠣むき早対決"}, {"id": "pictogram", "title": "ピクトグラム仕分け"}, {"id": "urinal", "title": "的を狙え 小便器チャレンジ"}]</script>
 <script>
 {
+  // ジャンル切り替え
   const tabs = document.querySelectorAll('#genre .tab'), cards = document.querySelectorAll('#ggrid .card');
   tabs.forEach(t => t.addEventListener('click', () => {
     tabs.forEach(x => x.classList.toggle('on', x === t));
     const g = t.dataset.g;
     cards.forEach(c => { c.hidden = !!g && !c.dataset.genres.split(' ').includes(g); });
   }));
+  // 世界記録とピックアップ（サーバーがあるときだけ）
+  const API = window.SITE_API && window.SITE_API.url;
+  if (API) {
+    const games = JSON.parse(document.getElementById('catalog').textContent);
+    fetch(API, { cache: 'no-store' }).then(r => r.json()).then(j => {
+      const high = j.high || {};
+      document.querySelectorAll('.hi[data-hi]').forEach(el => {
+        const v = high[el.dataset.hi];
+        if (v) { el.textContent = '世界記録 ' + Number(v).toLocaleString(); el.hidden = false; }
+      });
+      const pick = (j.pickup || []).filter(p => p.plays > 0 && games.some(g => g.id === p.game));
+      if (!pick.length) return;
+      const grid = document.getElementById('pgrid');
+      pick.forEach((p, i) => {
+        const src = document.querySelector('.card[href="games/' + p.game + '/index.html"]');
+        if (!src) return;
+        const c = src.cloneNode(true);
+        c.hidden = false;
+        const b = c.querySelector('.badge'); if (b) b.remove();
+        const t = document.createElement('span'); t.className = 'badge hot'; t.textContent = (i + 1) + '位 ' + p.plays + '回';
+        c.querySelector('.thumb').appendChild(t);
+        grid.appendChild(c);
+      });
+      document.getElementById('pickup').hidden = false;
+    }).catch(() => {});
+  }
 }
 </script>
 </body>

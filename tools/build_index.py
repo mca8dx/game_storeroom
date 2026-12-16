@@ -18,6 +18,7 @@ def card(g):
     return (f'      <a class="card" href="games/{g["id"]}/index.html" data-genres="{e(" ".join(g.get("genres", [])))}">\n'
             f'        <div class="thumb"><img src="thumbs/{g["id"]}.jpg" alt="{e(g["title"])}の画面" loading="lazy">{badge}</div>\n'
             f'        <div class="body"><div class="tags">{tags}</div><div class="title">{e(g["title"])}</div>'
+            f'<div class="hi" data-hi="{g["id"]}" hidden></div>'
             f'<div class="desc">{e(g["desc"])}</div><span class="play">あそぶ ▶</span></div>\n'
             f'      </a>')
 
@@ -31,6 +32,7 @@ log = cat['changelog'][:5]
 out.append('  <section class="news" aria-label="更新履歴">\n    <h2>更新履歴</h2>\n    <ul>\n' +
            '\n'.join(f'      <li><time datetime="{c["date"]}">{fmt(c["date"])}</time><span>{e(c["text"])}</span></li>' for c in log) +
            '\n    </ul>\n  </section>')
+out.append('  <section class="shelf pickup" id="pickup" hidden>\n    <h2>ピックアップ</h2>\n    <p class="note">この1時間でよく遊ばれているゲーム</p>\n    <div class="grid" id="pgrid"></div>\n  </section>')
 out.append('  <div class="ad"><div class="tag">広告</div><div class="slot"><b>バナー広告枠</b>ゲーム選択画面の広告がここに入ります</div></div>')
 # シリーズの棚
 for s in cat['series']:
@@ -54,17 +56,47 @@ start = src.index('  <section class="news"') if 'class="news"' in src else src.i
 end = src.index('  <footer>')
 src = src[:start] + body + src[end:]
 # ジャンル切り替えの小さなスクリプト
-js = '''<script>
+data = json.dumps([{'id': g['id'], 'title': g['title']} for g in cat['games']], ensure_ascii=False)
+js = '''<script id="catalog" type="application/json">''' + data + '''</script>
+<script>
 {
+  // ジャンル切り替え
   const tabs = document.querySelectorAll('#genre .tab'), cards = document.querySelectorAll('#ggrid .card');
   tabs.forEach(t => t.addEventListener('click', () => {
     tabs.forEach(x => x.classList.toggle('on', x === t));
     const g = t.dataset.g;
     cards.forEach(c => { c.hidden = !!g && !c.dataset.genres.split(' ').includes(g); });
   }));
+  // 世界記録とピックアップ（サーバーがあるときだけ）
+  const API = window.SITE_API && window.SITE_API.url;
+  if (API) {
+    const games = JSON.parse(document.getElementById('catalog').textContent);
+    fetch(API, { cache: 'no-store' }).then(r => r.json()).then(j => {
+      const high = j.high || {};
+      document.querySelectorAll('.hi[data-hi]').forEach(el => {
+        const v = high[el.dataset.hi];
+        if (v) { el.textContent = '世界記録 ' + Number(v).toLocaleString(); el.hidden = false; }
+      });
+      const pick = (j.pickup || []).filter(p => p.plays > 0 && games.some(g => g.id === p.game));
+      if (!pick.length) return;
+      const grid = document.getElementById('pgrid');
+      pick.forEach((p, i) => {
+        const src = document.querySelector('.card[href="games/' + p.game + '/index.html"]');
+        if (!src) return;
+        const c = src.cloneNode(true);
+        c.hidden = false;
+        const b = c.querySelector('.badge'); if (b) b.remove();
+        const t = document.createElement('span'); t.className = 'badge hot'; t.textContent = (i + 1) + '位 ' + p.plays + '回';
+        c.querySelector('.thumb').appendChild(t);
+        grid.appendChild(c);
+      });
+      document.getElementById('pickup').hidden = false;
+    }).catch(() => {});
+  }
 }
 </script>
 '''
+src = re.sub(r'<script id="catalog".*?</script>\n<script>\n\{\n  // ジャンル切り替え.*?</script>\n', '', src, flags=re.S)
 src = re.sub(r'<script>\n\{\n  const tabs = document\.querySelectorAll\(\'#genre \.tab\'\).*?</script>\n', '', src, flags=re.S)
 src = src.replace('</body>', js + '</body>', 1)
 idx.write_text(src, encoding='utf-8')

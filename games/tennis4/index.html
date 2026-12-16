@@ -329,7 +329,7 @@ function title(){
   <p class="hint">ドラッグで移動・スイングで打ち返し<br>PC：矢印キー＋スペース${best?`<br>ベスト：${best.toLocaleString()}`:''}</p>`;
   document.getElementById('start').onclick=start;
 }
-function start(){
+function start(){window.__siteStart&&__siteStart();
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
   ov.hidden=true;swBtn.hidden=false;reset();snd(392,.1,'triangle',.06,784);
 }
@@ -358,6 +358,7 @@ window.__siteScore=()=>S?S.score:0;
 window.__sitePlaying=()=>{try{return !!(S&&S.st==='play')}catch(e){return false}};
 }
 </script>
+<script src="../../js/config.js"></script>
 <script src="../../js/site.js" data-game="tennis4" data-retry="#again" data-delay="800" data-pause="top:8px;right:96px"></script>
 </body>
 </html>

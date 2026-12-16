@@ -203,7 +203,7 @@ function render(){
   [...$('lives').children].forEach((h,i)=>h.className=i<3-st.miss?'':'x');
 }
 
-function start(){
+function start(){window.__siteStart&&__siteStart();
   Object.assign(st,{on:true,score:0,combo:0,max:0,miss:0,n:0,ok:0});
   ov.classList.add('h');render();next();
 }
@@ -252,9 +252,11 @@ $('go').onclick=start;
 
 // intro examples
 $('ex').innerHTML=[['E','エスカレーター'],['V','エレベーター'],['S','階段']].map(([k,t])=>`<div>${svg(k,{sc:SCHEMES[0],flip:false,rot:0,person:true,n:2,dir:1})}${t}</div>`).join('');
+window.__siteScore=()=>{try{return st.score}catch(e){return 0}};
 window.__sitePlaying=()=>{try{return !!(st.on)}catch(e){return false}};
 }
 </script>
-<script src="../../js/site.js" data-retry="#go" data-delay="60" data-pause="top:62px;right:96px"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="pictogram" data-retry="#go" data-delay="60" data-pause="top:62px;right:96px"></script>
 </body>
 </html>

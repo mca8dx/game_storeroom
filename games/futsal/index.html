@@ -98,7 +98,7 @@ const pop=(x,y,t,c='#fff')=>texts.push({x,y,t,c,life:0.9});
 function footBall(){ball.x=P.x+Math.cos(P.face)*14*S;ball.y=P.y+Math.sin(P.face)*10*S+2*S;ball.vx=ball.vy=0}
 
 // ---------- flow ----------
-function start(){
+function start(){window.__siteStart&&__siteStart();
   Object.assign(st,{mode:'play',t:0,kills:0,goals:0,score:0,spawn:1.2,maxChain:0,nextWave:0,wave:0});
   Object.assign(P,{x:W/2,y:K.B-70*S,tx:W/2,ty:K.B-70*S,back:0,kick:0,face:-Math.PI/2,stun:0,has:true});
   footBall();zs=[];fx=[];texts=[];
@@ -398,9 +398,11 @@ resize();hudUpd();
 let last=performance.now();
 function loop(now){const dt=Math.min(0.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+window.__siteScore=()=>{try{return st.score}catch(e){return 0}};
 window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
 }
 </script>
-<script src="../../js/site.js" data-retry="#go" data-delay="60" data-pause="top:58px;left:8px"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="futsal" data-retry="#go" data-delay="60" data-pause="top:58px;left:8px"></script>
 </body>
 </html>

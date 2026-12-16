@@ -15,12 +15,9 @@
  *   終了関数の先頭で window.__siteOver() を呼ぶ
  *   window.__sitePlaying = () => プレイ中なら true
  */
-// ここを 'live' に変えると広告が出る（AdSense 審査通過後）。'preview' は位置確認用の仮枠
+// 設定は js/config.js にまとめてある（読み込まれていなければ機能を切る）
 window.ADS = window.ADS || { mode: 'off' };
-// ランキングのサーバー（お名前.comのレンタルサーバーに置いた ranking.php）
-// サーバーの準備ができるまでは空にしておく（空のあいだランキングは出ない）
-// 例: 'https://2026121613240213077648.onamaeweb.jp/ranking/ranking.php'
-window.SITE_RANK = window.SITE_RANK || { api: '' };
+window.SITE_API = window.SITE_API || { url: '' };
 
 (function () {
   var me = document.currentScript, d = (me && me.dataset) || {};
@@ -52,32 +49,11 @@ window.SITE_RANK = window.SITE_RANK || { api: '' };
     '.site-pause a{background:#ece4f6;color:#4a3d63}' +
     '.site-pause p{margin:12px 0 0;font-size:11px;color:#8a7f99}' +
     '@media (hover:none){.site-pause .k{display:none}}' +
-    '.site-rk{position:fixed;inset:0;z-index:2147483002;display:flex;align-items:center;justify-content:center;background:rgba(8,8,22,.72);' +
-    'font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;padding:16px}' +
-    '.site-rk .c{width:min(92vw,340px);max-height:88vh;overflow:auto;background:#fffaf0;color:#2a2238;border-radius:20px;padding:18px 16px 16px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}' +
-    '.site-rk h2{margin:0 0 4px;font:400 26px/1.15 "Dela Gothic One",sans-serif;letter-spacing:.03em}' +
-    '.site-rk .nr{color:#e8432e;animation:rkb .6s ease-in-out infinite alternate}' +
-    '@keyframes rkb{from{transform:scale(1)}to{transform:scale(1.06)}}' +
-    '@media (prefers-reduced-motion:reduce){.site-rk .nr{animation:none}}' +
-    '.site-rk .sc{font:800 15px/1.4 inherit;margin:2px 0 12px;color:#5f5a72}' +
-    '.site-rk .sc b{font-size:22px;color:#2a2238}' +
-    '.site-rk input{width:100%;box-sizing:border-box;font:800 18px/1 "M PLUS Rounded 1c",sans-serif;text-align:center;padding:12px;border:2px solid #2a2238;border-radius:12px;background:#fff;color:#2a2238}' +
-    '.site-rk .hint{font-size:11px;color:#8a7f99;margin:6px 0 0}' +
-    '.site-rk .err{font-size:12px;color:#d0342c;min-height:1.4em;margin:6px 0 0}' +
-    '.site-rk button{display:block;width:100%;box-sizing:border-box;border:0;border-radius:999px;padding:13px 0;margin-top:10px;font:800 16px/1 "M PLUS Rounded 1c",sans-serif;cursor:pointer}' +
-    '.site-rk .p{background:#ffc93c;color:#3a2a00;box-shadow:0 4px 0 #c98f00}' +
-    '.site-rk .s{background:#ece4f6;color:#4a3d63}' +
-    '.site-rk button[disabled]{opacity:.6;cursor:default}' +
-    '.site-rk ol{list-style:none;margin:8px 0 4px;padding:0;text-align:left}' +
-    '.site-rk li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;font-weight:800;font-size:15px}' +
-    '.site-rk li:nth-child(odd){background:#f3eee4}' +
-    '.site-rk li.me{background:#ffe08a;outline:2px solid #2a2238}' +
-    '.site-rk li .r{font-family:"Dela Gothic One",sans-serif;font-weight:400;color:#8a7f99}' +
-    '.site-rk li:nth-child(1) .r{color:#d4a100}.site-rk li:nth-child(2) .r{color:#8e9aa8}.site-rk li:nth-child(3) .r{color:#b8733a}' +
-    '.site-rk li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.site-rk li .v{font-variant-numeric:tabular-nums}' +
-    '.site-rk .msg{font-size:13px;color:#5f5a72;margin:10px 0}' +
-    '.site-rk .you{font-weight:800;margin:0 0 4px}';
+    '.site-hi{margin:10px auto 0;font:800 14px/1.4 "M PLUS Rounded 1c",sans-serif;color:inherit;opacity:.85;min-height:1.4em}' +
+    '.site-hi b{font-size:18px}' +
+    '.site-hi.new{opacity:1;color:#e8432e;animation:sitehi .6s ease-in-out infinite alternate}' +
+    '@keyframes sitehi{to{transform:scale(1.08)}}' +
+    '@media (prefers-reduced-motion:reduce){.site-hi.new{animation:none}}';
   document.head.appendChild(st);
 
   /* ---------- 時間を止める仕組み ---------- */
@@ -156,7 +132,6 @@ window.SITE_RANK = window.SITE_RANK || { api: '' };
     thaw();
   }
   window.addEventListener('keydown', function (e) {
-    if (rkOpen) { e.stopImmediatePropagation(); if (e.key === 'Escape') closeRank(); return; }
     if (paused) {
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') resume();
       if (!(pov && pov.contains(e.target))) { e.stopImmediatePropagation(); e.preventDefault(); }
@@ -209,87 +184,38 @@ window.SITE_RANK = window.SITE_RANK || { api: '' };
     var top = document.createElement('a');
     top.className = 'site-top'; top.href = HOME; top.textContent = 'トップに戻る';
     anchor.parentElement.insertBefore(top, anchor.nextSibling);
-    rankAfterGame(top);
+    reportScore(anchor);
   }
 
-  /* ---------- ランキング ---------- */
-  var GAME = d.game, API = window.SITE_RANK && window.SITE_RANK.api, rkOpen = false, rkEl = null;
-  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function esc(t) { var x = document.createElement('span'); x.textContent = String(t); return x.innerHTML; }
-  function closeRank() { if (rkEl) rkEl.remove(); rkEl = null; rkOpen = false; }
-  function openRank(html) {
-    closeRank(); rkOpen = true;
-    rkEl = document.createElement('div'); rkEl.className = 'site-rk';
-    rkEl.innerHTML = '<div class="c" role="dialog" aria-label="ランキング">' + html + '</div>';
-    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'].forEach(function (ev) {
-      rkEl.addEventListener(ev, function (e) { e.stopPropagation(); });
-    });
-    document.body.appendChild(rkEl);
-    return rkEl;
+  /* ---------- 世界記録とプレイ回数（サーバーがあるときだけ動く） ---------- */
+  var GAME = d.game, API = window.SITE_API && window.SITE_API.url;
+  function post(body) {
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
+      .then(function (r) { return r.json(); });
   }
-  function listHtml(top, meId) {
-    if (!top || !top.length) return '<p class="msg">まだ記録がありません。<br>最初の名前を刻もう！</p>';
-    return '<ol>' + top.map(function (r, i) {
-      return '<li' + (r.id === meId ? ' class="me"' : '') + '><span class="r">' + (i + 1) + '</span><span class="n">' + esc(r.name) +
-        '</span><span class="v">' + Number(r.score).toLocaleString() + '</span></li>';
-    }).join('') + '</ol>';
-  }
-  function showBoard(top, meId, rank) {
-    var el = openRank('<h2>ランキング</h2>' +
-      (rank ? '<p class="you">あなたは <b>' + rank + '位</b>' + (rank > 10 ? '（トップ10の外）' : '') + '</p>' : '') +
-      listHtml(top, meId) + '<button class="s" type="button">閉じる</button>');
-    el.querySelector('.s').addEventListener('click', closeRank);
-  }
-  function loadBoard() {
-    var el = openRank('<h2>ランキング</h2><p class="msg">読み込み中…</p>');
-    fetch(API + '?game=' + encodeURIComponent(GAME), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { if (rkEl === el) showBoard(j.top || []); })
-      .catch(function () {
-        if (rkEl !== el) return;
-        el.querySelector('.c').innerHTML = '<h2>ランキング</h2><p class="msg">ランキングを読み込めませんでした。</p><button class="s" type="button">閉じる</button>';
-        el.querySelector('.s').addEventListener('click', closeRank);
-      });
-  }
-  function askName(score) {
-    var saved = ls('site_rank_name') || '';
-    var el = openRank('<h2 class="nr">NEW RECORD!</h2><p class="sc">このブラウザの最高記録<br><b>' + score.toLocaleString() + '</b></p>' +
-      '<input type="text" id="rkname" maxlength="8" autocomplete="nickname" enterkeyhint="send" placeholder="なまえ（8文字まで）" value="' + esc(saved) + '">' +
-      '<p class="err" id="rkerr"></p>' +
-      '<button class="p" type="button" id="rksend">ランキングに載せる</button><button class="s" type="button" id="rkskip">載せない</button>');
-    var inp = el.querySelector('#rkname'), err = el.querySelector('#rkerr'), btn = el.querySelector('#rksend');
-    function send() {
-      var name = inp.value.replace(/\s+/g, ' ').trim();
-      if (!name) { err.textContent = '名前を入れてください'; inp.focus(); return; }
-      if (Array.from(name).length > 8) { err.textContent = '名前は8文字までです'; return; }
-      btn.disabled = true; btn.textContent = '送信中…'; err.textContent = '';
-      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: GAME, name: name, score: score }) })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (x) {
-          if (!x.ok) throw new Error((x.j && x.j.message) || '送信できませんでした');
-          ls('site_rank_name', name);
-          showBoard(x.j.top, x.j.id, x.j.rank);
-        })
-        .catch(function (e) {
-          btn.disabled = false; btn.textContent = 'ランキングに載せる';
-          err.textContent = (e && e.message && !/fetch|network/i.test(e.message)) ? e.message : '送信できませんでした。通信状態を確認してください';
-        });
-    }
-    btn.addEventListener('click', send);
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) send(); });
-    el.querySelector('#rkskip').addEventListener('click', closeRank);
-    setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 50);
-  }
-  function rankAfterGame(after) {
+  // 各ゲームのスタート時に呼ばれる：ピックアップ用にプレイ回数を数える
+  window.__siteStart = function () {
+    if (!GAME || !API) return;
+    post({ game: GAME, type: 'start' }).catch(function () {});
+  };
+  // ゲームオーバー時：スコアを送って世界記録を表示
+  function reportScore(anchor) {
     if (!GAME || !API || typeof window.__siteScore !== 'function') return;
-    var b = document.createElement('a');
-    b.className = 'site-top site-rank'; b.href = '#'; b.textContent = 'ランキングを見る';
-    b.addEventListener('click', function (e) { e.preventDefault(); loadBoard(); });
-    after.parentElement.insertBefore(b, after);
     var score = Math.floor(Number(window.__siteScore()) || 0);
-    var key = 'site_best_' + GAME, best = Number(ls(key)) || 0;
-    if (score > 0 && score > best) { ls(key, String(score)); askName(score); }
+    var box = anchor.parentElement, old = box.querySelector(':scope > .site-hi');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.className = 'site-hi';
+    box.insertBefore(el, box.querySelector(':scope > .site-ad') || anchor);
+    var p = score > 0 ? post({ game: GAME, type: 'score', score: score })
+                      : fetch(API, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { return { high: j.high && j.high[GAME], updated: false }; });
+    p.then(function (j) {
+      if (!j || !j.high) return;
+      if (j.updated) { el.classList.add('new'); el.innerHTML = '世界記録更新！ <b>' + Number(j.high).toLocaleString() + '</b>'; }
+      else el.innerHTML = '世界記録 <b>' + Number(j.high).toLocaleString() + '</b>';
+    }).catch(function () { el.remove(); });
   }
+
   // 各ゲームの終了関数の先頭から呼ばれる
   window.__siteOver = function () {
     if (paused) resume();
