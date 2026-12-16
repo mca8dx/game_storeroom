@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焼肉奉行 ｜ ミニゲーム保管庫</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="description" content="お客さんの注文どおりに肉を焼いて出す焼肉屋ゲーム。焼きすぎたら焦げ、生焼けを出したら即アウト、待たせすぎたら帰ってしまう。何人さばけるか挑戦しよう。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1a12;--paper:#fff6e8;--yel:#ffc93c;--red:#e8432e;--wood:#7a4a2a;--wood2:#5e3820}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#1c120d;color:var(--paper);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;
+  overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:#2b1c16}
+
+/* 上部 */
+#hud{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px;gap:8px;background:#1c120d}
+#hud .b{font-size:10px;color:#d9b996;letter-spacing:.05em}
+#hud .v{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:22px;line-height:1.05;color:#fff}
+.lives{display:flex;gap:3px;margin-top:3px}
+.lives i{width:14px;height:14px;border-radius:50%;background:#e8432e;box-shadow:inset 0 -2px 0 rgba(0,0,0,.3)}
+.lives i.x{background:#4a3a32}
+.burnt{display:flex;gap:2px;margin-top:4px}
+.burnt i{width:9px;height:13px;border-radius:3px;background:#5a4a40}
+.burnt i.x{background:#111;box-shadow:0 0 0 1px #ff6b4a}
+
+/* カウンター（お客さん） */
+#counter{position:relative;height:172px;flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 8px 0;
+  background:linear-gradient(#3d2a20 0 70%,var(--wood) 70% 100%)}
+#counter::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:var(--wood2)}
+.seat{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:16px}
+.cust{position:relative;display:flex;flex-direction:column;align-items:center;transition:transform .3s,opacity .3s}
+.cust.in{animation:cin .35s ease-out}
+@keyframes cin{from{transform:translateY(30px);opacity:0}}
+.cust.out{transform:translateY(40px);opacity:0}
+.face{position:relative;width:46px;height:46px;border-radius:50%;background:var(--skin,#f4c9a0);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
+.face::before{content:"";position:absolute;left:-2px;right:-2px;top:-4px;height:22px;border-radius:24px 24px 8px 8px;background:var(--hair,#3a2a20)}
+.face .e{position:absolute;top:22px;width:5px;height:6px;border-radius:3px;background:#2a1a12}
+.face .e.l{left:13px}.face .e.r{right:13px}
+.face .mo{position:absolute;left:50%;top:32px;width:14px;height:6px;transform:translateX(-50%);border:3px solid #2a1a12;border-top:0;border-radius:0 0 10px 10px}
+.cust.meh .mo{height:0;border-width:3px 0 0;border-radius:0;top:34px}
+.cust.mad .face{background:#f08a6a}
+.cust.mad .mo{border-width:3px 3px 0;border-radius:10px 10px 0 0;top:34px}
+.cust.mad .e{height:3px;top:24px}
+.cust.joy .mo{height:9px;background:#8a2a20}
+.body2{width:58px;height:20px;border-radius:20px 20px 0 0;background:var(--shirt,#4a7bd0);margin-top:-2px}
+.bubble{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);width:min(118px,31vw);background:#fff;color:var(--ink);border-radius:12px;padding:5px 6px 4px;
+  box-shadow:0 3px 0 rgba(0,0,0,.25);display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+.bubble::after{content:"";position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.oi{display:flex;align-items:center;gap:2px;font-size:10px;white-space:nowrap;line-height:1;padding:2px 4px;border-radius:6px;background:#f4ead8}
+.oi i{width:12px;height:9px;border-radius:3px;background:var(--mc)}
+.oi.done{opacity:.35;text-decoration:line-through}
+.pat{position:absolute;bottom:2px;left:12%;right:12%;height:6px;border-radius:3px;background:rgba(0,0,0,.4);overflow:hidden;z-index:2}
+.pat i{display:block;height:100%;background:#7bd36a;transform-origin:left}
+.pat i.w{background:#ffc93c}.pat i.d{background:#ff5a3c}
+#msg{position:absolute;left:0;right:0;top:2px;text-align:center;font-size:14px;color:#fff;text-shadow:0 2px 0 #000;z-index:4;pointer-events:none;height:20px}
+#msg.pop{animation:msgpop .4s ease-out}
+@keyframes msgpop{from{transform:scale(1.4);opacity:0}}
+
+/* 網 */
+#grillWrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 10px 8px}
+#grill{position:relative;width:100%;max-height:100%;aspect-ratio:5/3.3;border-radius:14px;padding:3%;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 11px,#8a7a70 11px 13px),
+    repeating-linear-gradient(90deg,transparent 0 11px,#8a7a70 11px 13px),
+    radial-gradient(ellipse at 50% 60%,#c2410c 0,#5a1d0a 55%,#1b0d08 100%);
+  box-shadow:0 0 0 8px #3c3330,0 0 0 11px #161210,0 10px 24px rgba(0,0,0,.6),inset 0 0 30px rgba(0,0,0,.7)}
+#grid{position:absolute;inset:4%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:5%}
+.slot{position:relative;border:0;background:none;padding:0;cursor:pointer;outline:none}
+.slot:focus-visible{box-shadow:0 0 0 3px var(--yel);border-radius:10px}
+.meat{position:absolute;inset:4%;border-radius:var(--rad);background:
+   repeating-linear-gradient(135deg,transparent 0 8px,rgba(30,10,0,var(--gm,0)) 8px 12px),
+   var(--marb,none),var(--col);
+  box-shadow:0 3px 0 rgba(0,0,0,.35);transition:background-color .2s}
+.slot.drop .meat{animation:drop .25s ease-out}
+@keyframes drop{from{transform:scale(1.25) translateY(-14px);opacity:0}}
+.slot.ok .meat{box-shadow:0 0 0 3px #ffe08a,0 0 12px #ffd24a}
+.slot.char .meat{filter:brightness(.55)}
+.slot .lbl{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);font-size:clamp(8px,2.4vw,10px);color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
+.slot .st{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(9px,2.6vw,11px);background:rgba(0,0,0,.6);color:#fff;padding:1px 5px;border-radius:6px;pointer-events:none;white-space:nowrap}
+.slot .smoke{position:absolute;inset:-20% 10% 40% 10%;pointer-events:none;opacity:0}
+.slot.hot .smoke{opacity:1}
+.slot .smoke i{position:absolute;bottom:0;width:40%;height:50%;border-radius:50%;background:rgba(210,210,210,.6);filter:blur(3px);animation:sm 1.2s linear infinite}
+.slot .smoke i:nth-child(2){left:35%;animation-delay:.4s}.slot .smoke i:nth-child(3){left:60%;animation-delay:.8s}
+@keyframes sm{from{transform:translateY(8px) scale(.6);opacity:.9}to{transform:translateY(-30px) scale(1.5);opacity:0}}
+.slot.ng{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.fly{position:absolute;z-index:6;width:30px;height:22px;border-radius:6px;pointer-events:none;transition:transform .35s ease-in,opacity .35s}
+
+/* 肉の箱 */
+#tray{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px 8px calc(10px + env(safe-area-inset-bottom));background:#1c120d}
+.tb{border:2px solid #5a4030;border-radius:12px;background:#2b1c16;color:#fff;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;
+  font:800 11px/1.1 "M PLUS Rounded 1c",sans-serif;min-height:64px}
+.tb:active{transform:translateY(2px);background:#3a271e}
+.tb i{width:34px;height:22px;border-radius:var(--rad);background:var(--marb,none),var(--col)}
+.tb small{font-size:9px;color:#c9a888;font-weight:500}
+
+/* 画面 */
+.ov{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(20,10,6,.8);padding:16px}
+.ov[hidden]{display:none}
+.box{width:min(92%,360px);background:var(--paper);color:var(--ink);border-radius:20px;padding:22px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.6);max-height:92%;overflow:auto}
+.box h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:40px;line-height:1.1;color:var(--red);margin-bottom:4px}
+.box h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:26px;line-height:1.2;margin-bottom:4px}
+.box .why{font-size:13px;color:#a0442c;margin-bottom:6px}
+.box p{font-weight:500;font-size:14px;line-height:1.7;margin:6px 0}
+.box ul{text-align:left;font-weight:500;font-size:13px;line-height:1.7;margin:8px 4px;padding-left:1.2em}
+.box .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:44px;color:var(--red);line-height:1.1}
+.box .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.box .stats div{background:#f3e5cf;border-radius:10px;padding:6px 4px;font-size:12px;color:#6d5442}
+.box .stats b{display:block;font-size:20px;color:var(--ink)}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px 0;margin-top:12px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;
+  background:var(--yel);color:#3a2a00;box-shadow:0 4px 0 #c98f00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c98f00}
+.rank{font-size:15px;color:#6d5442}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6426824901351916"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div><div class="b">スコア</div><div class="v" id="score">0</div></div>
+    <div><div class="b">さばいた客</div><div class="v" id="served">0</div></div>
+    <div><div class="b">ライフ</div><div class="lives" id="lives"></div></div>
+    <div><div class="b">焦げ</div><div class="burnt" id="burntBox"></div></div>
+  </div>
+  <div id="counter"></div>
+  <div id="grillWrap"><div id="msg"></div><div id="grill"><div id="grid"></div></div></div>
+  <div id="tray"></div>
+
+  <div class="ov" id="ov">
+    <div class="box">
+      <h1>焼肉奉行</h1>
+      <p>お客さんの注文どおりに肉を焼いて出そう。</p>
+      <ul>
+        <li>下の肉をタップすると網に乗る（15枚まで）</li>
+        <li>焼けて光った肉をタップすると、頼んだお客さんに出せる</li>
+        <li>誰も頼んでいない肉は出せない。放っておくと焦げる</li>
+        <li>焦げた肉はタップして捨てる</li>
+      </ul>
+      <p><b>こんなときアウト</b><br>生焼けを出す ／ 焦げが5枚 ／ 待ちきれず帰った客が3人</p>
+      <button class="go" id="go">開店する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  // 肉：焼けるまでの秒数（t）。t×1.8 秒で焦げる
+  const MEATS = [
+    { id: 'tan',   n: 'タン',   t: 3.2, raw: [233, 160, 165], done: [196, 140, 96],  rad: '48% 52% 46% 54%', marb: '' },
+    { id: 'kalbi', n: 'カルビ', t: 4.6, raw: [214, 72, 82],   done: [150, 80, 48],   rad: '16% 24% 18% 22%', marb: 'linear-gradient(115deg,transparent 30%,rgba(255,240,240,.55) 31% 34%,transparent 35% 58%,rgba(255,240,240,.45) 59% 61%,transparent 62%)' },
+    { id: 'rosu',  n: 'ロース', t: 5.6, raw: [200, 64, 76],   done: [140, 76, 46],   rad: '36% 18% 32% 22%', marb: 'linear-gradient(60deg,transparent 45%,rgba(255,240,240,.5) 46% 48%,transparent 49%)' },
+    { id: 'harami',n: 'ハラミ', t: 6.6, raw: [170, 40, 54],   done: [118, 58, 36],   rad: '22% 40% 18% 38%', marb: 'repeating-linear-gradient(90deg,transparent 0 7px,rgba(0,0,0,.08) 7px 9px)' },
+    { id: 'horu',  n: 'ホルモン', t: 8.4, raw: [236, 196, 186], done: [196, 128, 70], rad: '50% 30% 50% 30% / 60% 40% 60% 40%', marb: 'repeating-radial-gradient(circle at 30% 40%,transparent 0 5px,rgba(255,255,255,.35) 5px 7px)' }
+  ];
+  const BURN = 1.8, SLOTS = 15, MAX_LEAVE = 3, MAX_BURNT = 5;
+  const SKINS = ['#f4c9a0', '#e9b48a', '#f7d6b8', '#d9a077'];
+  const HAIRS = ['#3a2a20', '#1d1d1d', '#8a5a2a', '#b0b0b0', '#5a3a6a'];
+  const SHIRTS = ['#4a7bd0', '#3aa36a', '#d0644a', '#8a5ac0', '#e0a03a', '#4a9ab0'];
+  const $ = id => document.getElementById(id);
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+  let st = { mode: 'title' }, slots = [], seats = [null, null, null], lt = 0, best = 0;
+  try { best = +localStorage.getItem('bugyo_best') || 0; } catch (e) {}
+
+  // 肉の箱
+  $('tray').innerHTML = MEATS.map((m, i) =>
+    `<button type="button" class="tb" data-i="${i}" style="--col:${rgb(m.raw)};--rad:${m.rad};--marb:${m.marb || 'none'}"><i></i>${m.n}<small>${m.t < 4 ? 'すぐ焼ける' : m.t > 8 ? 'じっくり' : m.t > 6 ? 'やや遅い' : 'ふつう'}</small></button>`).join('');
+  $('tray').querySelectorAll('.tb').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); place(+b.dataset.i); }));
+
+  // 網
+  function buildGrill() {
+    const g = $('grid'); g.innerHTML = ''; slots = [];
+    for (let i = 0; i < SLOTS; i++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'slot';
+      b.innerHTML = '<div class="meat" hidden></div><div class="smoke"><i></i><i></i><i></i></div><span class="st" hidden></span><span class="lbl"></span>';
+      b.addEventListener('pointerdown', e => { e.preventDefault(); tapSlot(i); });
+      g.appendChild(b);
+      slots.push({ el: b, m: null });
+    }
+  }
+  function paintSlot(i) {
+    const s = slots[i], el = s.el, meat = el.querySelector('.meat'), stl = el.querySelector('.st');
+    if (!s.m) { meat.hidden = true; stl.hidden = true; el.querySelector('.lbl').textContent = ''; el.classList.remove('ok', 'hot', 'char'); el.setAttribute('aria-label', '空き'); return; }
+    const M = MEATS[s.m.k], r = s.m.p / M.t;
+    meat.hidden = false;
+    let col;
+    if (r < 1) col = mix(M.raw, M.done, Math.min(1, r * 0.85));
+    else if (r < BURN) col = mix(M.done, [90, 50, 30], (r - 1) / (BURN - 1) * .45);
+    else col = [26, 18, 16];
+    meat.style.setProperty('--col', rgb(col));
+    meat.style.setProperty('--rad', M.rad);
+    meat.style.setProperty('--marb', r < 1 ? (M.marb || 'none') : 'none');
+    meat.style.setProperty('--gm', Math.min(.45, r * .4).toFixed(2));
+    el.classList.toggle('ok', r >= 1 && r < BURN);
+    el.classList.toggle('hot', r >= BURN - .35 && r < BURN);
+    el.classList.toggle('char', r >= BURN);
+    el.querySelector('.lbl').textContent = M.n;
+    const label = r >= BURN ? '焦げ' : r >= 1 ? '焼けた' : '';
+    stl.hidden = !label; stl.textContent = label;
+    el.setAttribute('aria-label', M.n + (label ? '・' + label : '・焼いている'));
+  }
+
+  // 客
+  function newCustomer(seatIdx) {
+    const lv = st.level;
+    const items = Math.min(5, 1 + Math.floor(Math.random() * (1.4 + lv * .35)));
+    const want = {};
+    for (let k = 0; k < items; k++) { const m = Math.floor(Math.random() * Math.min(MEATS.length, 3 + Math.floor(lv / 1.5))); want[m] = (want[m] || 0) + 1; }
+    const pat = Math.max(10, 24 - lv * 1.4) + items * 4;
+    const c = { want, got: {}, pat, max: pat, id: ++st.cid, born: st.t, skin: pick(SKINS), hair: pick(HAIRS), shirt: pick(SHIRTS) };
+    seats[seatIdx] = c;
+    renderSeat(seatIdx, true);
+  }
+  function renderSeat(i, fresh) {
+    const holder = $('counter').querySelectorAll('.seat')[i];
+    const c = seats[i];
+    if (!c) { holder.innerHTML = ''; return; }
+    const order = Object.keys(c.want).map(k => {
+      const need = c.want[k], have = c.got[k] || 0, M = MEATS[k];
+      return `<span class="oi${have >= need ? ' done' : ''}" style="--mc:${rgb(M.raw)}"><i></i>${M.n}${need > 1 ? '×' + (need - have > 0 ? need - have : need) : ''}</span>`;
+    }).join('');
+    holder.innerHTML = `<div class="cust${fresh ? ' in' : ''}" style="--skin:${c.skin};--hair:${c.hair};--shirt:${c.shirt}">
+      <div class="bubble">${order}</div><div class="face"><i class="e l"></i><i class="e r"></i><i class="mo"></i></div><div class="body2"></div></div>
+      <div class="pat"><i></i></div>`;
+  }
+  function updMood(i) {
+    const c = seats[i]; if (!c) return;
+    const holder = $('counter').querySelectorAll('.seat')[i];
+    const r = c.pat / c.max, bar = holder.querySelector('.pat i'), cu = holder.querySelector('.cust');
+    if (!bar || !cu) return;
+    bar.style.transform = `scaleX(${Math.max(0, r)})`;
+    bar.className = r < .25 ? 'd' : r < .5 ? 'w' : '';
+    cu.classList.toggle('meh', r < .5 && r >= .25);
+    cu.classList.toggle('mad', r < .25);
+  }
+  function remaining(c, k) { return (c.want[k] || 0) - (c.got[k] || 0); }
+  function complete(c) { return Object.keys(c.want).every(k => remaining(c, k) <= 0); }
+
+  function say(t, col) { const m = $('msg'); m.textContent = t; m.style.color = col || '#fff'; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
+  function hud() {
+    $('score').textContent = st.score.toLocaleString();
+    $('served').textContent = st.served;
+    $('lives').innerHTML = Array.from({ length: MAX_LEAVE }, (_, i) => `<i class="${i < st.left ? 'x' : ''}"></i>`).join('');
+    $('burntBox').innerHTML = Array.from({ length: MAX_BURNT }, (_, i) => `<i class="${i < st.burnt ? 'x' : ''}"></i>`).join('');
+  }
+
+  // 操作
+  function place(k) {
+    if (st.mode !== 'play') return;
+    const i = slots.findIndex(s => !s.m);
+    if (i < 0) { say('網がいっぱい！', '#ffb08a'); return; }
+    slots[i].m = { k, p: 0, burnt: false };
+    slots[i].el.classList.remove('drop'); void slots[i].el.offsetWidth; slots[i].el.classList.add('drop');
+    paintSlot(i);
+  }
+  function tapSlot(i) {
+    if (st.mode !== 'play') return;
+    const s = slots[i]; if (!s.m) return;
+    const M = MEATS[s.m.k], r = s.m.p / M.t;
+    if (r >= BURN) { s.m = null; paintSlot(i); say('焦げた肉を捨てた'); return; }
+    // 注文している客（先に来た順）
+    let target = -1, born = Infinity;
+    seats.forEach((c, j) => { if (c && !c.leaving && remaining(c, s.m.k) > 0 && c.born < born) { born = c.born; target = j; } });
+    if (target < 0) {
+      say(`${M.n}は誰も頼んでないよ`, '#f2d0b8');
+      s.el.classList.remove('ng'); void s.el.offsetWidth; s.el.classList.add('ng');
+      return;
+    }
+    if (r < 1) { gameOver('生焼けの' + M.n + 'を出してしまった！'); return; }
+    const c = seats[target];
+    c.got[s.m.k] = (c.got[s.m.k] || 0) + 1;
+    fly(s.el, target, M);
+    // 焼き加減がちょうどいいほど高得点
+    const peak = 1 - Math.abs(r - 1.3) / .5;
+    const gain = 50 + Math.round(Math.max(0, peak) * 50);
+    st.score += gain;
+    c.pat = Math.min(c.max, c.pat + 2);
+    s.m = null; paintSlot(i);
+    renderSeat(target); updMood(target);
+    if (complete(c)) {
+      const bonus = Math.round(c.pat / c.max * 200) + 100;
+      st.score += bonus; st.served++;
+      say(`ごちそうさま！ +${bonus}`, '#ffe08a');
+      leave(target, true);
+    }
+    hud();
+  }
+  function fly(fromEl, seatIdx, M) {
+    const a = $('app').getBoundingClientRect(), f = fromEl.getBoundingClientRect(), t = $('counter').querySelectorAll('.seat')[seatIdx].getBoundingClientRect();
+    const d = document.createElement('div'); d.className = 'fly';
+    d.style.background = rgb(M.done);
+    d.style.left = (f.left - a.left + f.width / 2 - 15) + 'px'; d.style.top = (f.top - a.top + f.height / 2 - 11) + 'px';
+    $('app').appendChild(d);
+    requestAnimationFrame(() => { d.style.transform = `translate(${t.left + t.width / 2 - f.left - f.width / 2}px,${t.top + 70 - f.top - f.height / 2}px) scale(.6)`; d.style.opacity = '.2'; });
+    setTimeout(() => d.remove(), 380);
+  }
+  function leave(i, happy) {
+    const c = seats[i]; if (!c) return;
+    c.leaving = true;
+    const cu = $('counter').querySelectorAll('.seat')[i].querySelector('.cust');
+    if (cu) { cu.classList.add(happy ? 'joy' : 'mad'); setTimeout(() => cu.classList.add('out'), 350); }
+    setTimeout(() => { if (seats[i] === c) { seats[i] = null; renderSeat(i); } }, 700);
+  }
+
+  function start() {
+    st = { mode: 'play', t: 0, score: 0, served: 0, left: 0, burnt: 0, level: 0, next: 1.2, cid: 0 };
+    seats = [null, null, null];
+    $('counter').innerHTML = '';
+    for (let i = 0; i < 3; i++) { const s = document.createElement('div'); s.className = 'seat'; $('counter').appendChild(s); }
+    buildGrill(); hud();
+    $('ov').hidden = true;
+    say('いらっしゃいませ！');
+    lt = performance.now();
+  }
+  function end() {window.__siteOver&&__siteOver();
+    st.mode = 'end';
+    const nb = st.score > best;
+    if (nb) { best = st.score; try { localStorage.setItem('bugyo_best', best); } catch (e) {} }
+    const title = st.served >= 30 ? '伝説の焼肉奉行' : st.served >= 18 ? '焼肉奉行' : st.served >= 10 ? '店長' : st.served >= 4 ? 'バイトリーダー' : '新人バイト';
+    $('ov').innerHTML = `<div class="box"><h2>閉店！</h2><div class="why">${st.why}</div>
+      <div class="big">${st.score.toLocaleString()}</div><div class="rank">${title}${nb ? '　ベスト更新！' : ''}</div>
+      <div class="stats"><div>さばいた客<b>${st.served}人</b></div><div>営業時間<b>${Math.floor(st.t)}秒</b></div>
+      <div>焦がした肉<b>${st.burnt}枚</b></div><div>ベスト<b>${best.toLocaleString()}</b></div></div>
+      <button class="go" id="again">もう一回開店する</button></div>`;
+    $('ov').hidden = false;
+    $('again').onclick = start;
+  }
+  function gameOver(why) {
+    if (st.mode !== 'play') return;
+    st.why = why; st.mode = 'over';
+    say(why, '#ff8a6a');
+    setTimeout(end, 900);
+  }
+
+  function loop(t) {
+    const dt = Math.min(.1, (t - lt) / 1000); lt = t;
+    if (st.mode === 'play') {
+      st.t += dt;
+      st.level = Math.min(12, st.t / 12);
+      // 来店
+      st.next -= dt;
+      if (st.next <= 0) {
+        const free = seats.findIndex(c => !c);
+        if (free >= 0) newCustomer(free);
+        st.next = Math.max(1.8, 5.5 - st.level * .5) * rnd(.8, 1.2);
+      }
+      // 待ち時間
+      seats.forEach((c, i) => {
+        if (!c || c.leaving) return;
+        c.pat -= dt;
+        updMood(i);
+        if (c.pat <= 0) {
+          st.left++; hud();
+          say('お客さんが怒って帰った…', '#ff8a6a');
+          leave(i, false);
+          if (st.left >= MAX_LEAVE) gameOver('待たせすぎて、お客さんが3人帰ってしまった！');
+        }
+      });
+      // 焼く
+      slots.forEach((s, i) => {
+        if (!s.m) return;
+        const M = MEATS[s.m.k];
+        s.m.p += dt;
+        if (!s.m.burnt && s.m.p / M.t >= BURN) {
+          s.m.burnt = true; st.burnt++; hud();
+          say(`${M.n}が焦げた！`, '#ff8a6a');
+          if (st.burnt >= MAX_BURNT) gameOver('焦げた肉が5枚になってしまった！');
+        }
+        paintSlot(i);
+      });
+    }
+    requestAnimationFrame(loop);
+  }
+  $('go').addEventListener('click', start);
+  requestAnimationFrame(t => { lt = t; loop(t); });
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/site.js" data-retry="#again" data-delay="60" data-pause="bottom:96px;right:10px"></script>
+</body>
+</html>
