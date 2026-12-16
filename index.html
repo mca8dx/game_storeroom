@@ -76,6 +76,23 @@ h2 small{font-family:"M PLUS Rounded 1c",sans-serif;font-size:12px;color:var(--s
 @media (max-width:460px){.title{font-size:14px}.desc{font-size:11px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
+
+/* 更新履歴 */
+.news{margin:26px auto 0;max-width:640px;border:2px solid var(--ink);border-radius:16px;padding:12px 16px 10px;box-shadow:0 4px 0 var(--ink)}
+.news h2{font-size:16px;margin-bottom:6px}
+.news h2::before{width:8px;height:18px}
+.news ul{list-style:none}
+.news li{display:grid;grid-template-columns:auto 1fr;gap:12px;font-size:13px;line-height:1.6;padding:4px 0;border-top:1px dashed var(--line)}
+.news li:first-child{border-top:0}
+.news time{color:var(--sub);font-variant-numeric:tabular-nums}
+/* 棚 */
+.note{font-size:13px;color:var(--sub);margin:-6px 0 14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tab{font:800 13px/1 "M PLUS Rounded 1c",sans-serif;padding:9px 16px;min-height:38px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.tab.on{background:var(--ink);color:#fff}
+.card[hidden]{display:none}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tags .tag{font-size:10px;font-weight:800;color:var(--sub);background:var(--soft);border-radius:999px;padding:1px 8px}
 footer{margin:48px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);text-align:center;color:#9a94ab;font-size:12px}
 footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
 </style>
@@ -92,50 +109,60 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     <div class="chips"><span>インストール不要</span><span>無料</span><span>スマホ・PC対応</span></div>
   </header>
 
+  <section class="news" aria-label="更新履歴">
+    <h2>更新履歴</h2>
+    <ul>
+      <li><time datetime="2026-12-16">2026.12.16</time><span>トップページをリニューアル。シリーズ別・ジャンル別にゲームを探せるようにしました。</span></li>
+      <li><time datetime="2026-12-16">2026.12.16</time><span>ミニゲーム保管庫をオープンしました。ゲーム8本を公開中です。</span></li>
+    </ul>
+  </section>
+
   <div class="ad"><div class="tag">広告</div><div class="slot"><b>バナー広告枠</b>ゲーム選択画面の広告がここに入ります</div></div>
 
-  <section>
+  <section class="shelf">
     <h2>ジジイ銃撃戦シリーズ <small>全5作</small></h2>
+    <p class="note">じいちゃんが銃とラケットで戦う、おバカアクション</p>
     <div class="grid">
-      <a class="card" href="games/tennis4/index.html">
+      <a class="card" href="games/tennis4/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/tennis4.jpg" alt="ジジイ銃撃戦テニス4の画面" loading="lazy"><span class="badge new">最新作</span></div>
-        <div class="body"><div class="title">ジジイ銃撃戦テニス4</div><div class="desc">舞台は宇宙。テニスボールを撃ち、弾を打ち返して、エイリアンと仲良くなる縦シューティング。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス4</div><div class="desc">舞台は宇宙。テニスボールを撃ち、弾を打ち返して、エイリアンと仲良くなる縦シューティング。</div><span class="play">あそぶ ▶</span></div>
       </a>
-      <a class="card" href="games/tennis3/index.html">
+      <a class="card" href="games/tennis3/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/tennis3.jpg" alt="ジジイ銃撃戦テニス3の画面" loading="lazy"></div>
-        <div class="body"><div class="title">ジジイ銃撃戦テニス3</div><div class="desc">海底基地に押し寄せる魚やカニをサーブで撃退。全5ステージ＋竜宮城の裏ステージ。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス3</div><div class="desc">海底基地に押し寄せる魚やカニをサーブで撃退。全5ステージ＋竜宮城の裏ステージ。</div><span class="play">あそぶ ▶</span></div>
       </a>
-      <a class="card" href="games/tennis2/index.html">
+      <a class="card" href="games/tennis2/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/tennis2.jpg" alt="ジジイ銃撃戦テニス2の画面" loading="lazy"></div>
-        <div class="body"><div class="title">ジジイ銃撃戦テニス2</div><div class="desc">夜のテニスコートにゾンビの群れ。ラリーを続けるほど強くなる防衛アクション。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス2</div><div class="desc">夜のテニスコートにゾンビの群れ。ラリーを続けるほど強くなる防衛アクション。</div><span class="play">あそぶ ▶</span></div>
       </a>
-      <a class="card" href="games/futsal/index.html">
+      <a class="card" href="games/futsal/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/futsal.jpg" alt="ジジイ銃撃戦フットサルの画面" loading="lazy"></div>
-        <div class="body"><div class="title">ジジイ銃撃戦フットサル</div><div class="desc">銃がわからないので蹴る。体育館でボールを蹴ってゾンビをまとめてなぎ倒せ。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦フットサル</div><div class="desc">銃がわからないので蹴る。体育館でボールを蹴ってゾンビをまとめてなぎ倒せ。</div><span class="play">あそぶ ▶</span></div>
       </a>
-      <a class="card" href="games/tennis1/index.html">
+      <a class="card" href="games/tennis1/index.html" data-genres="スポーツ">
         <div class="thumb"><img src="thumbs/tennis1.jpg" alt="ジジイ銃撃戦テニスの画面" loading="lazy"><span class="badge">第1作</span></div>
-        <div class="body"><div class="title">ジジイ銃撃戦テニス</div><div class="desc">ラケットの代わりに拳銃。相手に当てれば入れ歯が飛ぶ、じいさん同士の真剣勝負。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ジジイ銃撃戦テニス</div><div class="desc">ラケットの代わりに拳銃。相手に当てれば入れ歯が飛ぶ、じいさん同士の真剣勝負。</div><span class="play">あそぶ ▶</span></div>
       </a>
     </div>
   </section>
 
   <div class="ad"><div class="tag">広告</div><div class="slot"><b>バナー広告枠</b>リストの途中に入る広告</div></div>
 
-  <section>
-    <h2>ほかのゲーム</h2>
-    <div class="grid">
-      <a class="card" href="games/kaki/index.html">
+  <section class="shelf" id="genre">
+    <h2>ジャンルから探す</h2>
+    <div class="tabs" role="group" aria-label="ジャンル"><button type="button" class="tab on" data-g="">すべて</button><button type="button" class="tab" data-g="飲食">飲食</button><button type="button" class="tab" data-g="日常">日常</button></div>
+    <div class="grid" id="ggrid">
+      <a class="card" href="games/kaki/index.html" data-genres="飲食">
         <div class="thumb"><img src="thumbs/kaki.jpg" alt="牡蠣むき早対決の画面" loading="lazy"></div>
-        <div class="body"><div class="title">牡蠣むき早対決</div><div class="desc">刺す・こじ開ける・切る。CPU職人や隣の友だちと牡蠣むきの速さを競う。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">牡蠣むき早対決</div><div class="desc">刺す・こじ開ける・切る。CPU職人や隣の友だちと牡蠣むきの速さを競う。</div><span class="play">あそぶ ▶</span></div>
       </a>
-      <a class="card" href="games/pictogram/index.html">
+      <a class="card" href="games/pictogram/index.html" data-genres="日常">
         <div class="thumb"><img src="thumbs/pictogram.jpg" alt="ピクトグラム仕分けの画面" loading="lazy"></div>
-        <div class="body"><div class="title">ピクトグラム仕分け</div><div class="desc">エスカレーターかエレベーターか。駅の案内図を左右にスワイプで仕分ける反射ゲーム。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">ピクトグラム仕分け</div><div class="desc">エスカレーターかエレベーターか。駅の案内図を左右にスワイプで仕分ける反射ゲーム。</div><span class="play">あそぶ ▶</span></div>
       </a>
-      <a class="card" href="games/urinal/index.html">
+      <a class="card" href="games/urinal/index.html" data-genres="日常">
         <div class="thumb"><img src="thumbs/urinal.jpg" alt="的を狙え 小便器チャレンジの画面" loading="lazy"></div>
-        <div class="body"><div class="title">的を狙え 小便器チャレンジ</div><div class="desc">ハエの的を狙って一発勝負。終盤は勢いが落ちるので上を狙って補正しよう。</div><span class="play">あそぶ ▶</span></div>
+        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">的を狙え 小便器チャレンジ</div><div class="desc">ハエの的を狙って一発勝負。終盤は勢いが落ちるので上を狙って補正しよう。</div><span class="play">あそぶ ▶</span></div>
       </a>
     </div>
   </section>
@@ -145,5 +172,15 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     © 2026 ミニゲーム保管庫
   </footer>
 </div>
+<script>
+{
+  const tabs = document.querySelectorAll('#genre .tab'), cards = document.querySelectorAll('#ggrid .card');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.toggle('on', x === t));
+    const g = t.dataset.g;
+    cards.forEach(c => { c.hidden = !!g && !c.dataset.genres.split(' ').includes(g); });
+  }));
+}
+</script>
 </body>
 </html>
