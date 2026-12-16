@@ -68,12 +68,21 @@ footer a{color:inherit}
   <p>本ポリシーの内容は、必要に応じて予告なく変更することがあります。変更後の内容は、このページに掲載した時点から有効になります。</p>
 
   <h2>お問い合わせ</h2>
-  <p>本ポリシーに関するお問い合わせは、<a href="contact.html">お問い合わせページ</a>からお願いします。</p>
+  <p>本ポリシーに関するお問い合わせは、下記のメールアドレスまでお願いします。</p>
+  <p>メール：<a id="pmail">gooyh710 [at] gmail.com</a></p>
+  <p style="font-size:13px;color:var(--sub)">※迷惑メール対策のため、JavaScript が無効な環境では「[at]」を「@」に置き換えてお送りください。</p>
 
   <footer>
     <nav><a href="privacy.html">プライバシーポリシー</a><a href="contact.html">お問い合わせ</a></nav>
     © 2026 ミニゲーム保管庫
   </footer>
 </div>
+<script>
+{
+  // アドレスを自動収集されにくいよう、表示時に組み立てる
+  const a = document.getElementById('pmail'), m = 'gooyh710' + String.fromCharCode(64) + 'gmail.com';
+  a.textContent = m; a.href = 'mailto:' + m;
+}
+</script>
 </body>
 </html>
