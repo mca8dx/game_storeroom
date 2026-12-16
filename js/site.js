@@ -15,7 +15,8 @@
  *   終了関数の先頭で window.__siteOver() を呼ぶ
  *   window.__sitePlaying = () => プレイ中なら true
  */
-window.ADS = window.ADS || { mode: 'preview' };
+// ここを 'live' に変えると広告が出る（AdSense 審査通過後）。'preview' は位置確認用の仮枠
+window.ADS = window.ADS || { mode: 'off' };
 
 (function () {
   var me = document.currentScript, d = (me && me.dataset) || {};
@@ -45,7 +46,8 @@ window.ADS = window.ADS || { mode: 'preview' };
     'font:800 16px/1 "M PLUS Rounded 1c",sans-serif;cursor:pointer;text-decoration:none}' +
     '.site-pause .r{background:#ffc93c;color:#3a2a00;box-shadow:0 4px 0 #c98f00}' +
     '.site-pause a{background:#ece4f6;color:#4a3d63}' +
-    '.site-pause p{margin:12px 0 0;font-size:11px;color:#8a7f99}';
+    '.site-pause p{margin:12px 0 0;font-size:11px;color:#8a7f99}' +
+    '@media (hover:none){.site-pause .k{display:none}}';
   document.head.appendChild(st);
 
   /* ---------- 時間を止める仕組み ---------- */
@@ -109,7 +111,7 @@ window.ADS = window.ADS || { mode: 'preview' };
     pov.className = 'site-pause';
     pov.innerHTML = '<div class="c" role="dialog" aria-label="ポーズ"><h2>ポーズ</h2>' +
       '<button class="r" type="button">つづける</button><a href="' + HOME + '">トップに戻る</a>' +
-      '<p>Esc キーでも再開できます</p></div>';
+      '<p class="k">Esc キーでも再開できます</p></div>';
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'].forEach(function (ev) {
       pov.addEventListener(ev, function (e) { e.stopPropagation(); });
     });
