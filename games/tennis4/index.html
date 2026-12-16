@@ -354,9 +354,10 @@ swBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
 let lt=performance.now();
 function loop(now){const dt=Math.min(3,(now-lt)/16.67);lt=now;if(S&&S.st==='play')upd(dt);else for(const s of ST){s.y+=s.z*.6;if(s.y>H){s.y=0;s.x=rnd(0,W)}}draw();requestAnimationFrame(loop)}
 fit();title();requestAnimationFrame(loop);
+window.__siteScore=()=>S?S.score:0;
 window.__sitePlaying=()=>{try{return !!(S&&S.st==='play')}catch(e){return false}};
 }
 </script>
-<script src="../../js/site.js" data-retry="#again" data-delay="800" data-pause="top:8px;right:96px"></script>
+<script src="../../js/site.js" data-game="tennis4" data-retry="#again" data-delay="800" data-pause="top:8px;right:96px"></script>
 </body>
 </html>
