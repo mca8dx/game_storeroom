@@ -196,10 +196,13 @@ window.SITE_API = window.SITE_API || { url: '' };
     reportScore(anchor);
   }
 
+  // スコアの見せ方（data-unit="sec" のゲームは 1/100 秒単位で持っている）
+  function fmt(v) { return d.unit === 'sec' ? (v / 100).toFixed(2) + '秒' : Number(v).toLocaleString(); }
   function postUrl() {
     var name = document.title.split(' ｜')[0];
     var sc = typeof window.__siteScore === 'function' ? Math.floor(Number(window.__siteScore()) || 0) : 0;
-    var text = sc > 0 ? '「' + name + '」で ' + sc.toLocaleString() + ' 点とった！' : '「' + name + '」で遊んだ！';
+    var text = sc <= 0 ? '「' + name + '」で遊んだ！'
+      : d.unit === 'sec' ? '「' + name + '」で ' + fmt(sc) + ' 耐えた！' : '「' + name + '」で ' + fmt(sc) + ' 点とった！';
     var url = location.origin + location.pathname;
     return 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url) + '&hashtags=' + encodeURIComponent('ミニゲーム保管庫');
   }
@@ -228,8 +231,8 @@ window.SITE_API = window.SITE_API || { url: '' };
                       : fetch(API, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { return { high: j.high && j.high[GAME], updated: false }; });
     p.then(function (j) {
       if (!j || !j.high) return;
-      if (j.updated) { el.classList.add('new'); el.innerHTML = '世界記録更新！ <b>' + Number(j.high).toLocaleString() + '</b>'; }
-      else el.innerHTML = '世界記録 <b>' + Number(j.high).toLocaleString() + '</b>';
+      if (j.updated) { el.classList.add('new'); el.innerHTML = '世界記録更新！ <b>' + fmt(j.high) + '</b>'; }
+      else el.innerHTML = '世界記録 <b>' + fmt(j.high) + '</b>';
     }).catch(function () { el.remove(); });
   }
 

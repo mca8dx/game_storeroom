@@ -56,7 +56,7 @@ start = src.index('  <section class="news"') if 'class="news"' in src else src.i
 end = src.index('  <footer>')
 src = src[:start] + body + src[end:]
 # ジャンル切り替えの小さなスクリプト
-data = json.dumps([{'id': g['id'], 'title': g['title']} for g in cat['games']], ensure_ascii=False)
+data = json.dumps([{'id': g['id'], 'title': g['title'], 'unit': g.get('unit', '')} for g in cat['games']], ensure_ascii=False)
 js = '''<script id="catalog" type="application/json">''' + data + '''</script>
 <script>
 {
@@ -75,7 +75,8 @@ js = '''<script id="catalog" type="application/json">''' + data + '''</script>
       const high = j.high || {};
       document.querySelectorAll('.hi[data-hi]').forEach(el => {
         const v = high[el.dataset.hi];
-        if (v) { el.textContent = '世界記録 ' + Number(v).toLocaleString(); el.hidden = false; }
+        const u = (games.find(g => g.id === el.dataset.hi) || {}).unit;
+        if (v) { el.textContent = '世界記録 ' + (u === 'sec' ? (v / 100).toFixed(2) + '秒' : Number(v).toLocaleString()); el.hidden = false; }
       });
       const pick = (j.pickup || []).filter(p => p.plays > 0 && games.some(g => g.id === p.game));
       if (!pick.length) return;

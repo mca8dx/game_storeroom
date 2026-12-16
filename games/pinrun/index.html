@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ピンの意地 ｜ ミニゲーム保管庫</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="description" content="ボウリングのピンになって、転がってくるボールをひたすらよけるゲーム。ボールはどんどん増えて、曲がって、大きくなる。何秒生き残れるか挑戦しよう。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1a2b;--paper:#fffaf0;--yel:#ffc93c;--red:#e23a3a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#14101f;color:#fff;font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;pointer-events:none}
+#hud .b{font-size:11px;color:#f1e3c8;text-shadow:0 1px 2px #000}
+#time{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:38px;line-height:1;color:#fff;text-shadow:0 3px 0 #000,0 0 8px #000;font-variant-numeric:tabular-nums}
+#best{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:18px;text-align:right;text-shadow:0 2px 0 #000}
+#warn{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:16px;color:var(--yel);text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;opacity:0;transition:opacity .2s}
+#warn.on{opacity:1}
+.ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(14,10,24,.72);padding:16px}
+.ov[hidden]{display:none}
+.box{width:min(92%,350px);background:var(--paper);color:var(--ink);border-radius:20px;padding:22px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.6);max-height:92%;overflow:auto}
+.box h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:42px;line-height:1.1;color:var(--red)}
+.box .sub{font-size:13px;color:#7a6f8c;margin:4px 0 8px}
+.box h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:34px;line-height:1.1;color:var(--red)}
+.box p{font-weight:500;font-size:14px;line-height:1.7;margin:8px 0}
+.box .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:52px;line-height:1.1;margin-top:4px}
+.box .big small{font-size:22px}
+.rank{font-size:15px;color:#6d6280}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.stats div{background:#f1eadc;border-radius:10px;padding:6px 4px;font-size:12px;color:#6d6280}
+.stats b{display:block;font-size:20px;color:var(--ink)}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px 0;margin-top:12px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;
+  background:var(--yel);color:#3a2a00;box-shadow:0 4px 0 #c98f00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c98f00}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6426824901351916"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div><div class="b">生存時間</div><div id="time">0.00</div></div>
+    <div><div class="b" style="text-align:right">ベスト</div><div id="best">0.00</div></div>
+  </div>
+  <div id="warn"></div>
+  <div class="ov" id="ov">
+    <div class="box">
+      <h1>ピンの意地</h1>
+      <div class="sub">倒されてたまるか</div>
+      <p>きみはボウリングのピン。<br>転がってくるボールを、ひたすらよけ続けよう。</p>
+      <p style="font-size:13px">指を左右になぞるとピンが動く（PCは←→キー）。<br>ボールはどんどん増えて、曲がって、大きくなる。</p>
+      <button class="go" id="go">レーンに立つ</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W = 360, H = 640, sc = 1, dpr = 1;
+  function fit() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    W = 360; sc = r.width / W; H = r.height / sc;
+    cx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+  }
+  addEventListener('resize', fit); fit();
+
+  const LANE_L = 34, LANE_R = 326;           // レーンの内側（ガターの内側）
+  const PIN_R = 9;                           // 当たり判定（見た目より少し小さめ）
+  let st = { mode: 'title' }, best = 0, lt = 0;
+  try { best = +localStorage.getItem('pin_best') || 0; } catch (e) {}
+  $('best').textContent = best.toFixed(2);
+
+  // 操作：指の移動量でピンを動かす
+  let drag = null, keys = {};
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || st.mode !== 'play') return;
+    const k = 1.25 / sc;
+    st.p.tx += (e.clientX - drag.x) * k;
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  const up = () => { drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  addEventListener('keydown', e => { keys[e.key] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); });
+  addEventListener('keyup', e => { keys[e.key] = false; });
+  addEventListener('blur', () => { keys = {}; drag = null; });
+
+  const pinY = () => H - 96;
+
+  function start() {window.__siteStart&&__siteStart();
+    st = { mode: 'play', t: 0, balls: [], next: .4, wallNext: 12, p: { x: 180, y: pinY(), tx: 180, wob: 0 }, near: 0, dodged: 0, shake: 0 };
+    $('ov').hidden = true; lt = performance.now();
+    warn('');
+  }
+  function warn(t) { const w = $('warn'); w.textContent = t; w.classList.toggle('on', !!t); if (t) setTimeout(() => { if (w.textContent === t) w.classList.remove('on'); }, 1400); }
+
+  // ボールを出す
+  const COLORS = ['#2f6fd6', '#d63a52', '#2aa57a', '#8a4fd6', '#e08a1e', '#1f1f2a', '#d6408f'];
+  function spawn(kind) {
+    const t = st.t, lv = Math.min(1, t / 70);
+    const base = 190 + lv * 210 + Math.random() * 70;
+    const big = kind === 'big';
+    const r = big ? 26 + Math.random() * 6 : 13 + Math.random() * 3;
+    const b = { x: LANE_L + r + Math.random() * (LANE_R - LANE_L - r * 2), y: -r - 10, r, vy: base * (big ? .8 : 1),
+                curve: 0, ph: Math.random() * 6.28, c: COLORS[Math.floor(Math.random() * COLORS.length)], rot: 0, passed: false };
+    if (kind === 'hook') { b.curve = (Math.random() < .5 ? -1 : 1) * (60 + lv * 80); b.x = b.curve > 0 ? LANE_L + r + 10 : LANE_R - r - 10; }
+    if (kind === 'aim') { b.x = Math.max(LANE_L + r, Math.min(LANE_R - r, st.p.x + (Math.random() - .5) * 40)); }
+    st.balls.push(b);
+  }
+  function spawnWall() {
+    const gap = 62, gx = LANE_L + 30 + Math.random() * (LANE_R - LANE_L - 60 - gap), r = 14, vy = 150 + Math.min(1, st.t / 70) * 110;
+    for (let x = LANE_L + r; x <= LANE_R - r; x += r * 2 + 2) {
+      if (x + r > gx && x - r < gx + gap) continue;
+      st.balls.push({ x, y: -r - 10, r, vy, curve: 0, ph: 0, c: '#1f1f2a', rot: 0, passed: false });
+    }
+    warn('ボールの壁！すき間を抜けろ');
+  }
+
+  function update(dt) {
+    st.t += dt;
+    const t = st.t;
+    // 出現ペース：最初はゆっくり、だんだん大量に
+    st.next -= dt;
+    if (st.next <= 0) {
+      const r = Math.random();
+      let kind = 'normal';
+      if (t > 5 && r < .24) kind = 'hook';
+      else if (t > 10 && r < .38) kind = 'aim';
+      else if (t > 18 && r < .48) kind = 'big';
+      spawn(kind);
+      if (t > 22 && Math.random() < .3) spawn(t > 40 && Math.random() < .5 ? 'aim' : 'normal');
+      st.next = Math.max(.12, .8 - t * .018) * (.7 + Math.random() * .6);
+    }
+    if (t >= st.wallNext) { spawnWall(); st.wallNext += 11 + Math.random() * 5; }
+    if (t > 5 && t - dt <= 5) warn('フックボールが来るぞ');
+    if (t > 10 && t - dt <= 10) warn('狙ってくるやつがいる');
+    if (t > 18 && t - dt <= 18) warn('でかいボール注意');
+    if (t > 22 && t - dt <= 22) warn('ボールが2個ずつ来るぞ');
+
+    // ピン
+    const p = st.p, sp = 260;
+    if (keys.ArrowLeft) p.tx -= sp * dt; if (keys.ArrowRight) p.tx += sp * dt;
+    p.tx = Math.max(LANE_L + 12, Math.min(LANE_R - 12, p.tx));
+    const k = 1 - Math.pow(.0005, dt);
+    const ox = p.x;
+    p.x += (p.tx - p.x) * k;
+    p.wob = p.wob * .9 + (p.x - ox) * .06;
+
+    // ボール
+    for (const b of st.balls) {
+      b.y += b.vy * dt;
+      if (b.curve) { b.x += b.curve * dt * (b.y / H); b.x = Math.max(LANE_L + b.r, Math.min(LANE_R - b.r, b.x)); }
+      b.rot += b.vy * dt / b.r;
+      const dx = b.x - p.x, dy = b.y - (p.y - 6), d = Math.hypot(dx, dy);
+      if (d < b.r + PIN_R) { die(b); return; }
+      b.minD = Math.min(b.minD == null ? 1e9 : b.minD, d);
+      if (!b.passed && b.y > p.y + 20) { b.passed = true; st.dodged++; if (b.minD < b.r + PIN_R + 14) st.near++; }
+    }
+    st.balls = st.balls.filter(b => b.y < H + 60);
+    $('time').textContent = t.toFixed(2);
+  }
+
+  function die(b) {
+    st.mode = 'hit';
+    st.hitBall = b; st.fall = 0; st.shake = 1;
+    st.fallDir = b.x < st.p.x ? 1 : -1;
+    warn('');
+    setTimeout(end, 1300);
+  }
+  function end() {window.__siteOver&&__siteOver();
+    st.mode = 'end';
+    const t = st.t, nb = t > best;
+    if (nb) { best = t; try { localStorage.setItem('pin_best', best.toFixed(2)); } catch (e) {} }
+    $('best').textContent = best.toFixed(2);
+    const title = t >= 90 ? '伝説の10番ピン' : t >= 60 ? '倒れないピン' : t >= 40 ? 'しぶといピン' : t >= 20 ? 'ふつうのピン' : t >= 8 ? 'ぐらつくピン' : '新品のピン';
+    $('ov').innerHTML = `<div class="box"><h2>ストライク！</h2><div class="sub">倒されてしまった…</div>
+      <div class="big">${t.toFixed(2)}<small>秒</small></div><div class="rank">${title}${nb ? '　ベスト更新！' : ''}</div>
+      <div class="stats"><div>よけたボール<b>${st.dodged}個</b></div><div>ギリギリ回避<b>${st.near}回</b></div></div>
+      <button class="go" id="again">もう一度立つ</button></div>`;
+    $('ov').hidden = false;
+    $('again').onclick = start;
+  }
+
+  // 描画
+  function drawLane() {
+    cx.fillStyle = '#14101f'; cx.fillRect(0, 0, W, H);
+    // ガター
+    cx.fillStyle = '#2a2638'; cx.fillRect(10, 0, LANE_L - 10, H); cx.fillRect(LANE_R, 0, W - 10 - LANE_R, H);
+    cx.fillStyle = '#1b1828'; cx.fillRect(16, 0, LANE_L - 22, H); cx.fillRect(LANE_R + 6, 0, W - 16 - LANE_R - 6, H);
+    // 板
+    const g = cx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#c98d4e'); g.addColorStop(1, '#e8b678');
+    cx.fillStyle = g; cx.fillRect(LANE_L, 0, LANE_R - LANE_L, H);
+    cx.strokeStyle = 'rgba(120,70,30,.25)'; cx.lineWidth = 1;
+    for (let x = LANE_L; x <= LANE_R; x += (LANE_R - LANE_L) / 20) { cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, H); cx.stroke(); }
+    // 光沢
+    cx.fillStyle = 'rgba(255,255,255,.08)'; cx.fillRect(LANE_L + 40, 0, 30, H); cx.fillRect(LANE_R - 90, 0, 14, H);
+    // スパット（矢印）
+    cx.fillStyle = '#3a2a6a';
+    for (let i = 0; i < 7; i++) {
+      const x = LANE_L + (i + 1) * (LANE_R - LANE_L) / 8, y = H * .3 + Math.abs(i - 3) * 14;
+      cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x - 6, y + 16); cx.lineTo(x + 6, y + 16); cx.closePath(); cx.fill();
+    }
+    // ピンが動ける範囲
+    cx.fillStyle = 'rgba(255,255,255,.12)'; cx.fillRect(LANE_L, pinY() - 6, LANE_R - LANE_L, 12);
+    cx.strokeStyle = 'rgba(255,255,255,.3)'; cx.setLineDash([6, 6]);
+    cx.beginPath(); cx.moveTo(LANE_L, pinY()); cx.lineTo(LANE_R, pinY()); cx.stroke(); cx.setLineDash([]);
+    // 残りのピンの跡（10本並びの印）
+    cx.fillStyle = 'rgba(120,70,30,.25)';
+    const rows = [[0], [-1, 1], [-2, 0, 2], [-3, -1, 1, 3]];
+    rows.forEach((r, i) => r.forEach(c => { cx.beginPath(); cx.arc(180 + c * 22, H - 210 + i * 24, 5, 0, 6.28); cx.fill(); }));
+  }
+  function drawBall(b) {
+    cx.save(); cx.translate(b.x, b.y);
+    cx.fillStyle = 'rgba(0,0,0,.25)'; cx.beginPath(); cx.ellipse(3, 5, b.r, b.r * .8, 0, 0, 6.28); cx.fill();
+    const g = cx.createRadialGradient(-b.r * .35, -b.r * .4, b.r * .1, 0, 0, b.r);
+    g.addColorStop(0, '#fff'); g.addColorStop(.18, b.c); g.addColorStop(1, shade(b.c));
+    cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, b.r, 0, 6.28); cx.fill();
+    cx.rotate(b.rot);
+    cx.fillStyle = 'rgba(0,0,0,.55)';
+    [[-.25, -.35], [.15, -.42], [-.02, -.05]].forEach(([x, y], i) => { cx.beginPath(); cx.arc(x * b.r, y * b.r, b.r * (i === 2 ? .15 : .12), 0, 6.28); cx.fill(); });
+    cx.restore();
+  }
+  function shade(c) { const n = parseInt(c.slice(1), 16); const f = v => Math.round(v * .45); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+  function drawPin(p, ang) {
+    cx.save(); cx.translate(p.x, p.y);
+    cx.fillStyle = 'rgba(0,0,0,.28)'; cx.beginPath(); cx.ellipse(0, 4, 14, 6, 0, 0, 6.28); cx.fill();
+    cx.rotate(ang);
+    // 胴体（横から見たピン）
+    cx.fillStyle = '#fbfaf6'; cx.strokeStyle = '#2a2638'; cx.lineWidth = 2;
+    cx.beginPath();
+    cx.moveTo(-7, 2);
+    cx.bezierCurveTo(-15, -12, -13, -24, -6, -34);
+    cx.bezierCurveTo(-3, -40, -4, -44, -5, -48);
+    cx.bezierCurveTo(-8, -58, -2, -64, 0, -64);
+    cx.bezierCurveTo(2, -64, 8, -58, 5, -48);
+    cx.bezierCurveTo(4, -44, 3, -40, 6, -34);
+    cx.bezierCurveTo(13, -24, 15, -12, 7, 2);
+    cx.closePath(); cx.fill(); cx.stroke();
+    // 赤い線
+    cx.fillStyle = '#e23a3a'; cx.fillRect(-5.2, -45, 10.4, 2.6); cx.fillRect(-5.6, -40.5, 11.2, 2.6);
+    // 顔
+    cx.fillStyle = '#2a2638';
+    const look = Math.max(-2, Math.min(2, p.wob * 4));
+    cx.beginPath(); cx.arc(-2.6 + look, -56, 1.3, 0, 6.28); cx.arc(2.6 + look, -56, 1.3, 0, 6.28); cx.fill();
+    cx.lineWidth = 1.4; cx.beginPath();
+    if (st.mode === 'hit') { cx.arc(look, -50.5, 1.8, 0, 6.28); } else { cx.moveTo(-2 + look, -51.5); cx.lineTo(2 + look, -51.5); }
+    cx.stroke();
+    // 汗（ギリギリのとき）
+    if (st.sweat > 0) { cx.fillStyle = `rgba(120,190,255,${st.sweat})`; cx.beginPath(); cx.ellipse(8, -58, 2, 3, .3, 0, 6.28); cx.fill(); }
+    cx.restore();
+  }
+
+  function draw() {
+    cx.save();
+    if (st.shake > 0) cx.translate((Math.random() - .5) * 10 * st.shake, (Math.random() - .5) * 10 * st.shake);
+    drawLane();
+    if (st.mode === 'title') {
+      drawPin({ x: 180, y: pinY(), wob: 0 }, 0);
+      drawBall({ x: 120, y: H * .45, r: 15, c: '#2f6fd6', rot: 1 });
+      drawBall({ x: 240, y: H * .3, r: 15, c: '#d63a52', rot: 2 });
+    } else {
+      for (const b of st.balls) drawBall(b);
+      // ギリギリで汗
+      let close = 0;
+      for (const b of st.balls) { const d = Math.hypot(b.x - st.p.x, b.y - st.p.y); if (d < b.r + 40) close = Math.max(close, 1 - (d - b.r) / 40); }
+      st.sweat = Math.max(0, Math.min(1, close));
+      const ang = st.mode === 'play' ? Math.max(-.25, Math.min(.25, st.p.wob)) : st.fallDir * Math.min(1.5, st.fall);
+      drawPin(st.p, ang);
+      if (st.mode === 'hit') {
+        cx.fillStyle = '#fff'; cx.strokeStyle = '#000'; cx.lineWidth = 6; cx.font = '400 44px "Dela Gothic One",sans-serif'; cx.textAlign = 'center';
+        cx.strokeText('STRIKE!', 180, H * .4); cx.fillStyle = '#ffc93c'; cx.fillText('STRIKE!', 180, H * .4);
+      }
+    }
+    cx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, (now - lt) / 1000); lt = now;
+    if (st.mode === 'play') update(dt);
+    else if (st.mode === 'hit') { st.fall += dt * 3; st.shake = Math.max(0, st.shake - dt * 2.5); st.hitBall.y += st.hitBall.vy * dt * .5; }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  $('go').addEventListener('click', start);
+  requestAnimationFrame(t => { lt = t; loop(t); });
+window.__siteScore=()=>{try{return Math.floor(st.t*100)}catch(e){return 0}};
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="pinrun" data-unit="sec" data-retry="#again" data-delay="60" data-pause="top:12px;left:calc(50% - 20px)"></script>
+</body>
+</html>

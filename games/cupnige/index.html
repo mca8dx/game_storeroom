@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>カップの意地 ｜ ミニゲーム保管庫</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="description" content="ゴルフのカップになって、飛んでくるボールと旗を立てに来るキャディーさんから逃げ続けるゲーム。ボールは落ちる場所に影が出る。何秒逃げ切れるか挑戦しよう。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2a1d;--paper:#fbfff4;--yel:#ffc93c;--red:#e23a3a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#1e4d24;color:#fff;font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;pointer-events:none}
+#hud .b{font-size:11px;color:#e8f5d8;text-shadow:0 1px 2px #000}
+#time{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:38px;line-height:1;color:#fff;text-shadow:0 3px 0 #0b2a0f,0 0 8px #000;font-variant-numeric:tabular-nums}
+#best{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:18px;text-align:right;text-shadow:0 2px 0 #0b2a0f}
+#warn{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:16px;color:var(--yel);text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;opacity:0;transition:opacity .2s}
+#warn.on{opacity:1}
+.ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(8,30,12,.7);padding:16px}
+.ov[hidden]{display:none}
+.box{width:min(92%,350px);background:var(--paper);color:var(--ink);border-radius:20px;padding:22px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5);max-height:92%;overflow:auto}
+.box h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:42px;line-height:1.1;color:#1f7a34}
+.box .sub{font-size:13px;color:#6f7f68;margin:4px 0 8px}
+.box h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:30px;line-height:1.15;color:var(--red)}
+.box p{font-weight:500;font-size:14px;line-height:1.7;margin:8px 0}
+.box .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:52px;line-height:1.1;margin-top:4px}
+.box .big small{font-size:22px}
+.rank{font-size:15px;color:#5f6f58}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.stats div{background:#e9f1dc;border-radius:10px;padding:6px 4px;font-size:12px;color:#5f6f58}
+.stats b{display:block;font-size:20px;color:var(--ink)}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px 0;margin-top:12px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;
+  background:var(--yel);color:#3a2a00;box-shadow:0 4px 0 #c98f00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c98f00}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6426824901351916"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div><div class="b">逃げた時間</div><div id="time">0.00</div></div>
+    <div><div class="b" style="text-align:right">ベスト</div><div id="best">0.00</div></div>
+  </div>
+  <div id="warn"></div>
+  <div class="ov" id="ov">
+    <div class="box">
+      <h1>カップの意地</h1>
+      <div class="sub">入れられてたまるか</div>
+      <p>きみはゴルフのカップ（穴）。<br>飛んでくるボールと、旗を立てに来るキャディーさんから逃げ続けよう。</p>
+      <p style="font-size:13px">指でなぞった方向にカップが動く（PCは矢印キー）。<br>ボールが落ちる場所には影が出る。止まったボールにも自分から入らないように。</p>
+      <button class="go" id="go">グリーンに出る</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W = 360, H = 640, sc = 1, dpr = 1;
+  function fit() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    sc = r.width / W; H = r.height / sc;
+    cx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+  }
+  addEventListener('resize', fit); fit();
+
+  // グリーン（楕円）
+  const G = () => ({ x: 180, y: H * .54, rx: 158, ry: Math.min(H * .38, 250) });
+  function inGreen(x, y, m) { const g = G(); return ((x - g.x) / (g.rx - m)) ** 2 + ((y - g.y) / (g.ry - m)) ** 2 <= 1; }
+  function clampGreen(p, m) {
+    const g = G(), dx = (p.x - g.x) / (g.rx - m), dy = (p.y - g.y) / (g.ry - m), d = Math.hypot(dx, dy);
+    if (d > 1) { p.x = g.x + dx / d * (g.rx - m); p.y = g.y + dy / d * (g.ry - m); }
+  }
+  function randInGreen(m) { const g = G(); const a = Math.random() * 6.28, r = Math.sqrt(Math.random()); return { x: g.x + Math.cos(a) * r * (g.rx - m), y: g.y + Math.sin(a) * r * (g.ry - m) }; }
+
+  const CUP_R = 11, BALL_R = 5;
+  let st = { mode: 'title' }, best = 0, lt = 0;
+  try { best = +localStorage.getItem('cup_best') || 0; } catch (e) {}
+  $('best').textContent = best.toFixed(2);
+
+  let drag = null, keys = {};
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || st.mode !== 'play') return;
+    const k = 1.25 / sc;
+    st.p.tx += (e.clientX - drag.x) * k; st.p.ty += (e.clientY - drag.y) * k;
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  const up = () => { drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  addEventListener('keydown', e => { keys[e.key] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); });
+  addEventListener('keyup', e => { keys[e.key] = false; });
+  addEventListener('blur', () => { keys = {}; drag = null; });
+
+  function warn(t) { const w = $('warn'); w.textContent = t; w.classList.toggle('on', !!t); if (t) setTimeout(() => { if (w.textContent === t) w.classList.remove('on'); }, 1500); }
+
+  function start() {window.__siteStart&&__siteStart();
+    const g = G();
+    st = { mode: 'play', t: 0, p: { x: g.x, y: g.y + 40, tx: g.x, ty: g.y + 40, look: 0 }, shots: [], balls: [], caddies: [],
+           nextShot: .8, nextCad: 10, dodged: 0, near: 0, flagsDodged: 0, fx: [] };
+    $('ov').hidden = true; lt = performance.now(); warn('');
+  }
+
+  // ボールを打ち込む：落下地点に影 → 着地 → 転がる
+  function shoot() {
+    const t = st.t, lv = Math.min(1, t / 60);
+    const aim = Math.random() < .35 + lv * .3;
+    let tg = aim ? { x: st.p.x + (Math.random() - .5) * 70, y: st.p.y + (Math.random() - .5) * 70 } : randInGreen(10);
+    clampGreen(tg, 10);
+    const flight = Math.max(.6, 1.15 - lv * .5);
+    const ang = Math.random() * 6.28, spd = 50 + Math.random() * (60 + lv * 90);
+    st.shots.push({ x: tg.x, y: tg.y, t: 0, flight, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, fromX: Math.random() < .5 ? -30 : W + 30, fromY: -40 });
+  }
+  function caddie() {
+    const g = G(), a = Math.random() * 6.28;
+    st.caddies.push({ x: g.x + Math.cos(a) * (g.rx + 40), y: g.y + Math.sin(a) * (g.ry + 40), life: 7 + Math.random() * 3,
+                      spd: 46 + Math.min(1, st.t / 60) * 34, leaving: false, step: 0, shirt: ['#2f6fd6', '#d6408f', '#2aa57a', '#e08a1e'][Math.floor(Math.random() * 4)] });
+    warn('キャディーさんが旗を立てに来た！');
+  }
+
+  function over(why) {
+    if (st.mode !== 'play') return;
+    st.mode = 'hit'; st.why = why; st.hitT = 0;
+    setTimeout(end, 1400);
+  }
+
+  function update(dt) {
+    st.t += dt;
+    const t = st.t;
+    // 出現
+    st.nextShot -= dt;
+    if (st.nextShot <= 0) {
+      shoot();
+      if (t > 20 && Math.random() < .35) shoot();
+      if (t > 45 && Math.random() < .3) shoot();
+      st.nextShot = Math.max(.22, 1.1 - t * .017) * (.7 + Math.random() * .6);
+    }
+    st.nextCad -= dt;
+    if (st.nextCad <= 0) {
+      const maxC = t < 30 ? 1 : t < 55 ? 2 : 3;
+      if (st.caddies.filter(c => !c.leaving).length < maxC) caddie();
+      st.nextCad = Math.max(5, 11 - t * .08);
+    }
+
+    // カップ
+    const p = st.p, sp = 230;
+    if (keys.ArrowLeft) p.tx -= sp * dt; if (keys.ArrowRight) p.tx += sp * dt;
+    if (keys.ArrowUp) p.ty -= sp * dt; if (keys.ArrowDown) p.ty += sp * dt;
+    const tgt = { x: p.tx, y: p.ty }; clampGreen(tgt, CUP_R + 4); p.tx = tgt.x; p.ty = tgt.y;
+    const k = 1 - Math.pow(.0008, dt), ox = p.x;
+    p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k;
+    p.look = p.look * .85 + (p.x - ox) * .08;
+
+    // 飛んでいるボール
+    for (const s of st.shots) {
+      s.t += dt;
+      if (s.t >= s.flight) {
+        s.done = true;
+        const d = Math.hypot(s.x - p.x, s.y - p.y);
+        if (d < CUP_R) { over('ボールが直接カップイン！ ナイスショット…'); return; }
+        st.balls.push({ x: s.x, y: s.y, vx: s.vx, vy: s.vy, age: 0, bounce: .25, minD: d });
+        st.fx.push({ x: s.x, y: s.y, t: 0 });
+      }
+    }
+    st.shots = st.shots.filter(s => !s.done);
+
+    // 転がるボール（止まったあとも、しばらく残る）
+    for (const b of st.balls) {
+      b.age += dt;
+      const sp2 = Math.hypot(b.vx, b.vy);
+      if (sp2 > 1) {
+        const f = Math.max(0, 1 - dt * 1.6);
+        b.vx *= f; b.vy *= f;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        if (!inGreen(b.x, b.y, 4)) { b.vx *= -.5; b.vy *= -.5; clampGreen(b, 5); }
+      }
+      const d = Math.hypot(b.x - p.x, b.y - p.y);
+      b.minD = Math.min(b.minD, d);
+      if (d < CUP_R - 2) {
+        over(sp2 > 8 ? 'ボールが転がり込んできた！ カップイン…' : '止まっていたボールに自分から入ってしまった！');
+        return;
+      }
+      if (!b.counted && (sp2 < 2 || b.age > 3)) { b.counted = true; st.dodged++; if (b.minD < CUP_R + 18) st.near++; }
+    }
+    st.balls = st.balls.filter(b => b.age < 9);
+
+    // キャディーさん
+    for (const c of st.caddies) {
+      c.life -= dt; c.step += dt * 8;
+      if (c.life <= 0 && !c.leaving) { c.leaving = true; st.flagsDodged++; }
+      let tx = p.x, ty = p.y;
+      if (c.leaving) { const g = G(); tx = c.x + (c.x - g.x); ty = c.y + (c.y - g.y); }
+      const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy) || 1;
+      const s2 = c.leaving ? 90 : c.spd;
+      c.x += dx / d * s2 * dt; c.y += dy / d * s2 * dt;
+      c.dir = Math.atan2(dy, dx);
+      if (!c.leaving && Math.hypot(c.x - p.x, c.y - p.y) < CUP_R + 9) { c.planted = true; over('キャディーさんに旗を立てられた！'); return; }
+    }
+    st.caddies = st.caddies.filter(c => !c.leaving || Math.hypot(c.x - 180, c.y - G().y) < 600);
+    for (const f of st.fx) f.t += dt;
+    st.fx = st.fx.filter(f => f.t < .5);
+    $('time').textContent = t.toFixed(2);
+  }
+
+  function end() {window.__siteOver&&__siteOver();
+    st.mode = 'end';
+    const t = st.t, nb = t > best;
+    if (nb) { best = t; try { localStorage.setItem('cup_best', best.toFixed(2)); } catch (e) {} }
+    $('best').textContent = best.toFixed(2);
+    const title = t >= 90 ? '伝説の18番ホール' : t >= 60 ? '入らないカップ' : t >= 40 ? 'しぶといカップ' : t >= 20 ? 'ふつうのカップ' : t >= 8 ? 'ゆるいカップ' : 'ホールインワン献上';
+    $('ov').innerHTML = `<div class="box"><h2>カップイン！</h2><div class="sub">${st.why}</div>
+      <div class="big">${t.toFixed(2)}<small>秒</small></div><div class="rank">${title}${nb ? '　ベスト更新！' : ''}</div>
+      <div class="stats"><div>よけたボール<b>${st.dodged}個</b></div><div>ギリギリ回避<b>${st.near}回</b></div>
+      <div>追い返したキャディー<b>${st.flagsDodged}人</b></div><div>ベスト<b>${best.toFixed(2)}</b></div></div>
+      <button class="go" id="again">もう一度逃げる</button></div>`;
+    $('ov').hidden = false;
+    $('again').onclick = start;
+  }
+
+  // 描画
+  function drawCourse() {
+    cx.fillStyle = '#2f7a35'; cx.fillRect(0, 0, W, H);
+    // フェアウェイの縞
+    for (let y = -40; y < H; y += 40) { cx.fillStyle = (y / 40) % 2 ? '#357f3a' : '#2c7432'; cx.fillRect(0, y, W, 40); }
+    const g = G();
+    // バンカー
+    cx.fillStyle = '#e8d6a0';
+    cx.beginPath(); cx.ellipse(g.x - g.rx * .9, g.y - g.ry * .9, 46, 26, -.5, 0, 6.28); cx.fill();
+    cx.beginPath(); cx.ellipse(g.x + g.rx * .95, g.y + g.ry * .75, 40, 22, .6, 0, 6.28); cx.fill();
+    // カラー（グリーンの縁）
+    cx.fillStyle = '#4caf4f'; cx.beginPath(); cx.ellipse(g.x, g.y, g.rx + 10, g.ry + 10, 0, 0, 6.28); cx.fill();
+    // グリーン
+    cx.save(); cx.beginPath(); cx.ellipse(g.x, g.y, g.rx, g.ry, 0, 0, 6.28); cx.clip();
+    for (let x = g.x - g.rx; x < g.x + g.rx; x += 24) { cx.fillStyle = ((x - g.x + g.rx) / 24) % 2 < 1 ? '#6ccf63' : '#63c55b'; cx.fillRect(x, g.y - g.ry, 24, g.ry * 2); }
+    cx.restore();
+  }
+  function drawShot(s) {
+    const k = Math.min(1, s.t / s.flight);
+    // 影（だんだん濃く小さく）
+    cx.fillStyle = `rgba(0,30,0,${.15 + k * .35})`;
+    cx.beginPath(); cx.ellipse(s.x, s.y, 10 - k * 4, 5 - k * 2, 0, 0, 6.28); cx.fill();
+    // 予告の輪
+    cx.strokeStyle = `rgba(255,255,255,${.25 + k * .5})`; cx.lineWidth = 1.5;
+    cx.beginPath(); cx.arc(s.x, s.y, 16 - k * 9, 0, 6.28); cx.stroke();
+    // 空中のボール（放物線）
+    const bx = s.fromX + (s.x - s.fromX) * k, by = s.fromY + (s.y - s.fromY) * k - Math.sin(k * Math.PI) * 120;
+    ball(bx, by, BALL_R * (1.8 - k * .8));
+  }
+  function ball(x, y, r) {
+    cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.ellipse(x + 1.5, y + 2, r, r * .7, 0, 0, 6.28); cx.fill();
+    const gr = cx.createRadialGradient(x - r * .35, y - r * .35, r * .2, x, y, r);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#cfd6dd');
+    cx.fillStyle = gr; cx.beginPath(); cx.arc(x, y, r, 0, 6.28); cx.fill();
+    cx.strokeStyle = 'rgba(0,0,0,.25)'; cx.lineWidth = .8; cx.stroke();
+  }
+  function drawCup(p, scared) {
+    cx.save(); cx.translate(p.x, p.y);
+    cx.fillStyle = '#f7f7f2'; cx.beginPath(); cx.ellipse(0, 0, CUP_R + 3, CUP_R + 1, 0, 0, 6.28); cx.fill();
+    cx.fillStyle = '#111'; cx.beginPath(); cx.ellipse(0, 0, CUP_R, CUP_R - 2, 0, 0, 6.28); cx.fill();
+    // 穴の中の目
+    const lx = Math.max(-2.5, Math.min(2.5, p.look * 5));
+    cx.fillStyle = '#fff';
+    if (scared) { cx.font = '800 9px sans-serif'; cx.textAlign = 'center'; cx.fillText('× ×', lx, 2); }
+    else { cx.beginPath(); cx.arc(-3.5 + lx, -1, 2.2, 0, 6.28); cx.arc(3.5 + lx, -1, 2.2, 0, 6.28); cx.fill(); }
+    if (st.sweat > 0) { cx.fillStyle = `rgba(120,190,255,${st.sweat})`; cx.beginPath(); cx.ellipse(CUP_R + 2, -CUP_R, 2, 3, .3, 0, 6.28); cx.fill(); }
+    cx.restore();
+  }
+  function drawCaddie(c) {
+    cx.save(); cx.translate(c.x, c.y);
+    cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.ellipse(2, 6, 12, 7, 0, 0, 6.28); cx.fill();
+    // 旗（手に持っている／立てた）
+    const fl = c.planted ? 0 : 1;
+    cx.strokeStyle = '#f0f0f0'; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(10 * fl, -4); cx.lineTo(10 * fl, -44); cx.stroke();
+    cx.fillStyle = '#e23a3a'; cx.beginPath(); cx.moveTo(10 * fl, -44); cx.lineTo(10 * fl + 18, -38); cx.lineTo(10 * fl, -32); cx.closePath(); cx.fill();
+    // 体（上から見た人）
+    const sw = Math.sin(c.step) * 3;
+    cx.fillStyle = '#333'; cx.beginPath(); cx.ellipse(-4, 6 + sw, 3, 4, 0, 0, 6.28); cx.ellipse(4, 6 - sw, 3, 4, 0, 0, 6.28); cx.fill();
+    cx.fillStyle = c.shirt; cx.beginPath(); cx.ellipse(0, 0, 10, 8, 0, 0, 6.28); cx.fill();
+    cx.fillStyle = '#fff'; cx.fillRect(-6, -3, 12, 6);  // ビブス
+    cx.fillStyle = '#f2c59c'; cx.beginPath(); cx.arc(0, -8, 6, 0, 6.28); cx.fill();
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(0, -10, 6, Math.PI, 0); cx.fill(); cx.fillRect(-7, -10, 14, 2.5); // キャップ
+    cx.restore();
+  }
+  function draw() {
+    cx.save();
+    if (st.mode === 'hit') { const s = Math.max(0, 1 - st.hitT * 2); cx.translate((Math.random() - .5) * 10 * s, (Math.random() - .5) * 10 * s); }
+    drawCourse();
+    if (st.mode === 'title') {
+      const g = G();
+      drawCup({ x: g.x, y: g.y + 40, look: 0 }, false);
+      ball(g.x - 60, g.y - 30, BALL_R); ball(g.x + 50, g.y - 70, BALL_R);
+      drawCaddie({ x: g.x + 90, y: g.y + 90, step: 0, shirt: '#2f6fd6' });
+      cx.restore(); return;
+    }
+    for (const f of st.fx) { cx.strokeStyle = `rgba(255,255,255,${.7 - f.t * 1.4})`; cx.lineWidth = 2; cx.beginPath(); cx.arc(f.x, f.y, 6 + f.t * 30, 0, 6.28); cx.stroke(); }
+    let close = 0;
+    for (const b of st.balls) { const d = Math.hypot(b.x - st.p.x, b.y - st.p.y); close = Math.max(close, 1 - (d - CUP_R) / 30); }
+    for (const c of st.caddies) { const d = Math.hypot(c.x - st.p.x, c.y - st.p.y); close = Math.max(close, 1 - (d - CUP_R) / 60); }
+    st.sweat = Math.max(0, Math.min(1, close));
+    drawCup(st.p, st.mode === 'hit');
+    for (const b of st.balls) { cx.globalAlpha = b.age > 8 ? 9 - b.age : 1; ball(b.x, b.y, BALL_R); cx.globalAlpha = 1; }
+    for (const c of st.caddies) drawCaddie(c);
+    for (const s of st.shots) drawShot(s);
+    if (st.mode === 'hit') {
+      cx.fillStyle = '#ffc93c'; cx.strokeStyle = '#0b2a0f'; cx.lineWidth = 6; cx.font = '400 40px "Dela Gothic One",sans-serif'; cx.textAlign = 'center';
+      cx.strokeText('CUP IN!', 180, H * .2); cx.fillText('CUP IN!', 180, H * .2);
+    }
+    cx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, (now - lt) / 1000); lt = now;
+    if (st.mode === 'play') update(dt);
+    else if (st.mode === 'hit') st.hitT += dt;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  $('go').addEventListener('click', start);
+  requestAnimationFrame(t => { lt = t; loop(t); });
+window.__siteScore=()=>{try{return Math.floor(st.t*100)}catch(e){return 0}};
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="cupnige" data-unit="sec" data-retry="#again" data-delay="60" data-pause="top:12px;left:calc(50% - 20px)"></script>
+</body>
+</html>

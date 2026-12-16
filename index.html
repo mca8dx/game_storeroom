@@ -121,6 +121,7 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
   <section class="news" aria-label="更新履歴">
     <h2>更新履歴</h2>
     <ul>
+      <li><time datetime="2026-12-17">2026.12.17</time><span>新作「ピンの意地」「カップの意地」を追加しました。</span></li>
       <li><time datetime="2026-12-16">2026.12.16</time><span>ゲームの結果やサイトをXにポストできるボタンを付けました。</span></li>
       <li><time datetime="2026-12-16">2026.12.16</time><span>新作「焼肉奉行」を追加しました。</span></li>
       <li><time datetime="2026-12-16">2026.12.16</time><span>トップページをリニューアル。シリーズ別・ジャンル別にゲームを探せるようにしました。</span></li>
@@ -167,10 +168,18 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
 
   <section class="shelf" id="genre">
     <h2>ジャンルから探す</h2>
-    <div class="tabs" role="group" aria-label="ジャンル"><button type="button" class="tab on" data-g="">すべて</button><button type="button" class="tab" data-g="飲食">飲食</button><button type="button" class="tab" data-g="日常">日常</button></div>
+    <div class="tabs" role="group" aria-label="ジャンル"><button type="button" class="tab on" data-g="">すべて</button><button type="button" class="tab" data-g="スポーツ">スポーツ</button><button type="button" class="tab" data-g="飲食">飲食</button><button type="button" class="tab" data-g="日常">日常</button></div>
     <div class="grid" id="ggrid">
+      <a class="card" href="games/pinrun/index.html" data-genres="スポーツ">
+        <div class="thumb"><img src="thumbs/pinrun.jpg" alt="ピンの意地の画面" loading="lazy"><span class="badge new">NEW</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ピンの意地</div><div class="hi" data-hi="pinrun" hidden></div><div class="desc">ボウリングのピンになって、転がってくるボールを左右によけ続ける。ボールはどんどん増えて曲がってくる。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+      <a class="card" href="games/cupnige/index.html" data-genres="スポーツ">
+        <div class="thumb"><img src="thumbs/cupnige.jpg" alt="カップの意地の画面" loading="lazy"><span class="badge new">NEW</span></div>
+        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">カップの意地</div><div class="hi" data-hi="cupnige" hidden></div><div class="desc">ゴルフのカップになって、飛んでくるボールと旗を立てに来るキャディーさんから逃げ回る。</div><span class="play">あそぶ ▶</span></div>
+      </a>
       <a class="card" href="games/bugyo/index.html" data-genres="飲食">
-        <div class="thumb"><img src="thumbs/bugyo.jpg" alt="焼肉奉行の画面" loading="lazy"><span class="badge new">NEW</span></div>
+        <div class="thumb"><img src="thumbs/bugyo.jpg" alt="焼肉奉行の画面" loading="lazy"></div>
         <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">焼肉奉行</div><div class="hi" data-hi="bugyo" hidden></div><div class="desc">注文どおりに肉を焼いて出す焼肉屋ゲーム。生焼けは即アウト、焦がしすぎも、待たせすぎもダメ。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/kaki/index.html" data-genres="飲食">
@@ -194,7 +203,7 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     © 2026 ミニゲーム保管庫
   </footer>
 </div>
-<script id="catalog" type="application/json">[{"id": "tennis4", "title": "ジジイ銃撃戦テニス4"}, {"id": "tennis3", "title": "ジジイ銃撃戦テニス3"}, {"id": "tennis2", "title": "ジジイ銃撃戦テニス2"}, {"id": "futsal", "title": "ジジイ銃撃戦フットサル"}, {"id": "tennis1", "title": "ジジイ銃撃戦テニス"}, {"id": "bugyo", "title": "焼肉奉行"}, {"id": "kaki", "title": "牡蠣むき早対決"}, {"id": "pictogram", "title": "ピクトグラム仕分け"}, {"id": "urinal", "title": "的を狙え 小便器チャレンジ"}]</script>
+<script id="catalog" type="application/json">[{"id": "tennis4", "title": "ジジイ銃撃戦テニス4", "unit": ""}, {"id": "tennis3", "title": "ジジイ銃撃戦テニス3", "unit": ""}, {"id": "tennis2", "title": "ジジイ銃撃戦テニス2", "unit": ""}, {"id": "futsal", "title": "ジジイ銃撃戦フットサル", "unit": ""}, {"id": "tennis1", "title": "ジジイ銃撃戦テニス", "unit": ""}, {"id": "pinrun", "title": "ピンの意地", "unit": "sec"}, {"id": "cupnige", "title": "カップの意地", "unit": "sec"}, {"id": "bugyo", "title": "焼肉奉行", "unit": ""}, {"id": "kaki", "title": "牡蠣むき早対決", "unit": ""}, {"id": "pictogram", "title": "ピクトグラム仕分け", "unit": ""}, {"id": "urinal", "title": "的を狙え 小便器チャレンジ", "unit": ""}]</script>
 <script>
 {
   // ジャンル切り替え
@@ -212,7 +221,8 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
       const high = j.high || {};
       document.querySelectorAll('.hi[data-hi]').forEach(el => {
         const v = high[el.dataset.hi];
-        if (v) { el.textContent = '世界記録 ' + Number(v).toLocaleString(); el.hidden = false; }
+        const u = (games.find(g => g.id === el.dataset.hi) || {}).unit;
+        if (v) { el.textContent = '世界記録 ' + (u === 'sec' ? (v / 100).toFixed(2) + '秒' : Number(v).toLocaleString()); el.hidden = false; }
       });
       const pick = (j.pickup || []).filter(p => p.plays > 0 && games.some(g => g.id === p.game));
       if (!pick.length) return;
