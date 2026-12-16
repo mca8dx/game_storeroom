@@ -34,6 +34,9 @@ window.SITE_API = window.SITE_API || { url: '' };
     '.site-top{display:block;width:fit-content;margin:10px auto 0;padding:9px 22px;border-radius:999px;border:2px solid currentColor;' +
     'color:inherit;background:transparent;font:800 14px/1.2 inherit;font-family:inherit;text-decoration:none;opacity:.8;cursor:pointer}' +
     '.site-top:hover{opacity:1}' +
+    '.site-post{display:block;width:fit-content;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:0;background:#111;color:#fff;' +
+    'font:800 14px/1.2 "M PLUS Rounded 1c",sans-serif;text-decoration:none;cursor:pointer}' +
+    '.site-post b{font-family:Arial,sans-serif;font-size:15px;margin-right:2px}' +
     '.site-pbtn{position:fixed;z-index:2147483000;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.85);' +
     'background:rgba(10,10,25,.55);display:none;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:0;' +
     '-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
@@ -184,7 +187,21 @@ window.SITE_API = window.SITE_API || { url: '' };
     var top = document.createElement('a');
     top.className = 'site-top'; top.href = HOME; top.textContent = 'トップに戻る';
     anchor.parentElement.insertBefore(top, anchor.nextSibling);
+    // 結果をXにポスト
+    var post = document.createElement('a');
+    post.className = 'site-post'; post.target = '_blank'; post.rel = 'noopener';
+    post.innerHTML = '<b>X</b>でポスト';
+    post.href = postUrl();
+    anchor.parentElement.insertBefore(post, top);
     reportScore(anchor);
+  }
+
+  function postUrl() {
+    var name = document.title.split(' ｜')[0];
+    var sc = typeof window.__siteScore === 'function' ? Math.floor(Number(window.__siteScore()) || 0) : 0;
+    var text = sc > 0 ? '「' + name + '」で ' + sc.toLocaleString() + ' 点とった！' : '「' + name + '」で遊んだ！';
+    var url = location.origin + location.pathname;
+    return 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url) + '&hashtags=' + encodeURIComponent('ミニゲーム保管庫');
   }
 
   /* ---------- 世界記録とプレイ回数（サーバーがあるときだけ動く） ---------- */
