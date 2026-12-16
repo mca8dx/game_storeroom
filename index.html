@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ミニゲーム保管庫 ｜ ブラウザですぐ遊べるおバカミニゲーム集</title>
+<meta name="description" content="ミニゲーム保管庫は、スマホのブラウザですぐ遊べるおバカなミニゲームの置き場所。おじいさんがテニスやフットサルでゾンビや宇宙人と戦う「ジジイ銃撃戦」シリーズほか。インストール不要・無料。">
+<meta property="og:title" content="ミニゲーム保管庫">
+<meta property="og:description" content="スマホのブラウザですぐ遊べる、おじいさんが主役のおバカなミニゲーム集。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff;--ink:#1d1a2b;--sub:#5f5a72;--card:#ffffff;--line:#e7e3ef;
+  --yel:#ffc93c;--org:#ff7a3d;--pink:#ff5b8a;--soft:#f5f2fa;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  font-weight:500;line-height:1.6;min-height:100vh;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+
+/* ヘッダー */
+header{padding:30px 0 6px;text-align:center}
+.logo{font-family:"Dela Gothic One",sans-serif;font-weight:400;
+  font-size:clamp(38px,10.5vw,72px);line-height:1.1;letter-spacing:.02em;
+  color:var(--yel);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;
+  text-shadow:0 5px 0 var(--ink);display:inline-block;transform:rotate(-2deg)}
+.logo small{display:block;font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:.25em;
+  color:var(--ink);-webkit-text-stroke:0;text-shadow:none;letter-spacing:.2em;margin-bottom:6px;transform:rotate(2deg)}
+.lead{margin:22px auto 0;max-width:30em;color:var(--sub);font-size:14px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.chips span{font-size:12px;font-weight:800;padding:4px 12px;border-radius:999px;background:var(--soft);color:var(--ink)}
+
+/* 広告枠 */
+.ad{margin:22px auto;max-width:728px}
+.ad .tag{font-size:10px;letter-spacing:.12em;color:#9a94ab;margin:0 0 4px 2px}
+.ad .slot{height:90px;border-radius:12px;border:2px dashed #d6d0e2;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  color:#9a94ab;font-size:12px;text-align:center;
+  background:repeating-linear-gradient(45deg,#faf8fc 0 10px,#f3f0f8 10px 20px)}
+.ad .slot b{font-size:14px;color:#7d7791}
+.ads-off .ad{display:none}
+@media (max-width:600px){.ad .slot{height:100px}}
+
+/* セクション */
+section{margin:34px 0 8px}
+h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:22px;
+  display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h2::before{content:"";width:10px;height:24px;border-radius:3px;background:var(--yel);box-shadow:4px 0 0 var(--org)}
+h2 small{font-family:"M PLUS Rounded 1c",sans-serif;font-size:12px;color:var(--sub);font-weight:500}
+
+/* ゲームカード */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+@media (max-width:460px){.grid{grid-template-columns:1fr 1fr;gap:12px}}
+.card{display:flex;flex-direction:column;text-decoration:none;background:var(--card);
+  border-radius:16px;overflow:hidden;border:2px solid var(--ink);box-shadow:0 5px 0 var(--ink);
+  transition:transform .15s ease,box-shadow .15s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--ink)}
+.card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.thumb{position:relative;aspect-ratio:4/5;overflow:hidden;background:#eee;border-bottom:2px solid var(--ink)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:8px;right:8px;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--pink);color:#fff;border:2px solid var(--ink)}
+.badge.new{background:var(--yel);color:var(--ink)}
+.body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.title{font-weight:800;font-size:15px;line-height:1.35}
+.desc{font-size:12px;color:var(--sub);line-height:1.5}
+.play{margin-top:auto;align-self:flex-start;font-size:12px;font-weight:800;color:var(--ink);background:var(--yel);
+  padding:5px 14px;border-radius:999px;margin-top:8px;border:2px solid var(--ink)}
+@media (max-width:460px){.title{font-size:14px}.desc{font-size:11px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+footer{margin:48px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);text-align:center;color:#9a94ab;font-size:12px}
+footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
+</style>
+</head>
+<body>
+<script>window.ADS={mode:'preview'};if(ADS.mode==='off')document.documentElement.classList.add('ads-off')</script>
+
+<div class="wrap">
+  <header>
+    <h1 class="logo"><small>ブラウザですぐ遊べる</small>ミニゲーム保管庫</h1>
+    <p class="lead">テニスに銃。ゾンビにサーブ。宇宙でラリー。<br>これまで作ったおバカなミニゲームを、ここにしまってあります。</p>
+    <div class="chips"><span>インストール不要</span><span>無料</span><span>スマホ・PC対応</span></div>
+  </header>
+
+  <div class="ad"><div class="tag">広告</div><div class="slot"><b>バナー広告枠</b>ゲーム選択画面の広告がここに入ります</div></div>
+
+  <section>
+    <h2>ジジイ銃撃戦シリーズ <small>全5作</small></h2>
+    <div class="grid">
+      <a class="card" href="games/tennis4/index.html">
+        <div class="thumb"><img src="thumbs/tennis4.jpg" alt="ジジイ銃撃戦テニス4の画面" loading="lazy"><span class="badge new">最新作</span></div>
+        <div class="body"><div class="title">ジジイ銃撃戦テニス4</div><div class="desc">舞台は宇宙。テニスボールを撃ち、弾を打ち返して、エイリアンと仲良くなる縦シューティング。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+      <a class="card" href="games/tennis3/index.html">
+        <div class="thumb"><img src="thumbs/tennis3.jpg" alt="ジジイ銃撃戦テニス3の画面" loading="lazy"></div>
+        <div class="body"><div class="title">ジジイ銃撃戦テニス3</div><div class="desc">海底基地に押し寄せる魚やカニをサーブで撃退。全5ステージ＋竜宮城の裏ステージ。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+      <a class="card" href="games/tennis2/index.html">
+        <div class="thumb"><img src="thumbs/tennis2.jpg" alt="ジジイ銃撃戦テニス2の画面" loading="lazy"></div>
+        <div class="body"><div class="title">ジジイ銃撃戦テニス2</div><div class="desc">夜のテニスコートにゾンビの群れ。ラリーを続けるほど強くなる防衛アクション。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+      <a class="card" href="games/futsal/index.html">
+        <div class="thumb"><img src="thumbs/futsal.jpg" alt="ジジイ銃撃戦フットサルの画面" loading="lazy"></div>
+        <div class="body"><div class="title">ジジイ銃撃戦フットサル</div><div class="desc">銃がわからないので蹴る。体育館でボールを蹴ってゾンビをまとめてなぎ倒せ。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+      <a class="card" href="games/tennis1/index.html">
+        <div class="thumb"><img src="thumbs/tennis1.jpg" alt="ジジイ銃撃戦テニスの画面" loading="lazy"><span class="badge">第1作</span></div>
+        <div class="body"><div class="title">ジジイ銃撃戦テニス</div><div class="desc">ラケットの代わりに拳銃。相手に当てれば入れ歯が飛ぶ、じいさん同士の真剣勝負。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+    </div>
+  </section>
+
+  <div class="ad"><div class="tag">広告</div><div class="slot"><b>バナー広告枠</b>リストの途中に入る広告</div></div>
+
+  <section>
+    <h2>ほかのゲーム</h2>
+    <div class="grid">
+      <a class="card" href="games/kaki/index.html">
+        <div class="thumb"><img src="thumbs/kaki.jpg" alt="牡蠣むき早対決の画面" loading="lazy"></div>
+        <div class="body"><div class="title">牡蠣むき早対決</div><div class="desc">刺す・こじ開ける・切る。CPU職人や隣の友だちと牡蠣むきの速さを競う。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+      <a class="card" href="games/pictogram/index.html">
+        <div class="thumb"><img src="thumbs/pictogram.jpg" alt="ピクトグラム仕分けの画面" loading="lazy"></div>
+        <div class="body"><div class="title">ピクトグラム仕分け</div><div class="desc">エスカレーターかエレベーターか。駅の案内図を左右にスワイプで仕分ける反射ゲーム。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+      <a class="card" href="games/urinal/index.html">
+        <div class="thumb"><img src="thumbs/urinal.jpg" alt="的を狙え 小便器チャレンジの画面" loading="lazy"></div>
+        <div class="body"><div class="title">的を狙え 小便器チャレンジ</div><div class="desc">ハエの的を狙って一発勝負。終盤は勢いが落ちるので上を狙って補正しよう。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <nav><a href="#">プライバシーポリシー</a><a href="#">お問い合わせ</a></nav>
+    © 2026 ミニゲーム保管庫
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ピクトグラム仕分け</title>
+<meta name="description" content="駅の案内表示に出てくるエスカレーターとエレベーターのピクトグラムを、左右にスワイプして素早く仕分けるゲーム。進むほど制限時間が短くなり、反転や色違い、人のいない図柄、紛らわしい階段、図と食い違う文字ラベルが混ざってくる。駅の案内サインのような青と黄色の画面で、スコアとコンボを競うカジュアルな反射ゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--blue:#1756a9;--yel:#ffcc00;--ink:#0d1b2e;--bg:light-dark(#eef3f9,#0b1424);--card:light-dark(#ffffff,#16233a);--cink:light-dark(#0d1b2e,#eef3f9);--bad:#e03a3a;--ok:#1e9e5a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--cink);font:16px/1.55 "BIZ UDPGothic",system-ui,"Hiragino Sans",sans-serif;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;height:100dvh}
+button{font:700 16px "BIZ UDPGothic",sans-serif;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding:max(10px,env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:17px;margin:0;font-weight:700;display:flex;align-items:center;gap:8px}
+header h1 span{background:var(--yel);color:var(--ink);border-radius:4px;padding:1px 7px;font-size:13px}
+#lv{font-size:13px;opacity:.85}
+#stat{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 0;gap:12px}
+#score{font-size:40px;font-weight:700;line-height:1}
+#combo{font-size:14px;color:var(--blue);font-weight:700;min-height:20px}
+:root[data-theme=dark] #combo{color:var(--yel)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #combo{color:var(--yel)}}
+#lives{display:flex;gap:6px}
+#lives i{width:16px;height:16px;border-radius:50%;background:var(--bad);display:block}
+#lives i.x{background:light-dark(#c9d3df,#2b3a52)}
+</style>
+<header><h1><span>EV</span>ピクトグラム仕分け</h1><div id="lv">LEVEL 1</div></header>
+<div id="stat"><div><div id="score">0</div><div id="combo"></div></div><div id="lives"><i></i><i></i><i></i></div></div>
+
+<style>
+#stage{flex:1;position:relative;display:grid;place-items:center;padding:12px;overflow:hidden}
+#timer{position:absolute;top:8px;left:16px;right:16px;height:8px;border-radius:4px;background:light-dark(#d6dfea,#22314a);overflow:hidden}
+#timer i{display:block;height:100%;width:100%;background:var(--yel)}
+#card{width:min(68vw,40vh,300px);aspect-ratio:1/1.18;background:var(--card);border-radius:22px;box-shadow:0 10px 0 light-dark(#c8d4e3,#06101e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;touch-action:none;cursor:grab;transition:transform .18s ease-out,opacity .18s;position:relative}
+#card svg{width:100%;height:auto;border-radius:12px;display:block}
+#card .lab{font-weight:700;font-size:clamp(15px,4.5vw,20px);min-height:1.5em}
+#card.drag{transition:none}
+#fb{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:clamp(28px,9vw,48px);font-weight:700;opacity:0;transition:opacity .15s}
+#fb.on{opacity:1}
+#hint{position:absolute;bottom:8px;font-size:13px;opacity:.65}
+</style>
+<div id="stage">
+  <div id="timer"><i></i></div>
+  <div id="card"></div>
+  <div id="fb"></div>
+  <div id="hint">カードを左右にスワイプ ／ ← → キーでもOK</div>
+</div>
+
+<style>
+#bins{display:flex;gap:8px;padding:0 12px max(14px,env(safe-area-inset-bottom))}
+#bins button{flex:1;font-size:15px;white-space:nowrap;min-height:64px;border-radius:14px;padding:8px 6px;line-height:1.25;transition:transform .1s,box-shadow .1s}
+#bins button:active{transform:translateY(3px)}
+.bl{background:var(--blue);color:#fff;box-shadow:0 4px 0 #0e3a75}
+.bm{flex:.75!important;white-space:normal!important;background:light-dark(#d6dfea,#22314a);color:var(--cink);font-size:13px!important;box-shadow:0 4px 0 light-dark(#b3c0d0,#0f1a2c)}
+.br{background:var(--yel);color:var(--ink);box-shadow:0 4px 0 #b38f00}
+#bins button.hot{transform:scale(1.05)}
+#bins small{display:block;font-size:12px;opacity:.85;font-weight:400}
+</style>
+<div id="bins">
+  <button class="bl" id="bL">← エスカレーター<small>左へ</small></button>
+  <button class="bm" id="bD" hidden>どちらでもない<small>下へ</small></button>
+  <button class="br" id="bR">エレベーター →<small>右へ</small></button>
+</div>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(13,27,46,.6);display:grid;place-items:center;padding:20px;z-index:5}
+#ov.h{display:none}
+.box{background:var(--card);color:var(--cink);border-radius:22px;max-width:390px;width:100%;padding:24px 22px;text-align:center;border-top:12px solid var(--blue)}
+.box h2{font-size:30px;line-height:1.1;margin:0 0 12px}
+.box p{margin:0 0 10px}
+.ex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.ex div{font-size:12px;font-weight:700}
+.ex svg{width:100%;border-radius:8px;display:block;margin-bottom:4px}
+.big{font-size:56px;font-weight:700;line-height:1;margin:4px 0}
+.rk{font-size:22px;font-weight:700;color:var(--blue);margin-bottom:8px}
+.sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 14px}
+.sts div{background:light-dark(#eef3f9,#0f1b2e);border-radius:10px;padding:8px 4px;font-size:13px}
+.sts b{display:block;font-size:20px}
+.go{background:var(--yel);color:var(--ink);padding:14px 36px;border-radius:14px;font-size:18px;min-height:52px;box-shadow:0 5px 0 #b38f00}
+.sm{font-size:13px;opacity:.75}
+</style>
+<div id="ov"><div class="box" id="box">
+  <h2>ピクトグラム<br>仕分け</h2>
+  <div class="ex" id="ex"></div>
+  <p>エスカレーターは<b>左</b>、エレベーターは<b>右</b>へ。<br>レベルが上がると階段（<b>下</b>）が混ざります。</p>
+  <p class="sm">反転・色違い・人なしの図柄も出てきます。文字ラベルはウソをつくことがあるので、図で判断しよう。3回ミスで終了です。</p>
+  <button class="go" id="go">スタート</button>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const card=$('card'),fb=$('fb'),tbar=$('timer').firstElementChild,ov=$('ov'),box=$('box');
+const rnd=a=>a[Math.random()*a.length|0];
+
+// ---------- pictograms ----------
+function person(x,y,s,c,walk){
+  const legs=walk
+    ?`<path d="M-4 -10 L-9 0 M3 -10 L6 -3 L10 -3" stroke="${c}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+    :`<rect x="-5.5" y="-11" width="4.5" height="11" rx="2"/><rect x="1" y="-11" width="4.5" height="11" rx="2"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cx="0" cy="-33" r="6"/><rect x="-6.5" y="-25" width="13" height="16" rx="4"/><rect x="-10.5" y="-24" width="3.5" height="13" rx="1.7"/><rect x="7" y="-24" width="3.5" height="13" rx="1.7"/>${legs}</g>`;
+}
+const arrow=(c,d)=>d>0?`<polygon points="10,28 28,28 19,13" fill="${c}"/>`:`<polygon points="10,13 28,13 19,28" fill="${c}"/>`;
+function escalator(c,o){
+  let s=`<polygon points="8,80 26,80 70,36 92,36 92,47 75,47 31,91 8,91" fill="${c}"/>`;
+  s+=`<path d="M10 64 H24 L66 22 H88" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  if(o.person)s+=person(49,57,0.95,c);
+  s+=arrow(c,o.dir);
+  return s;
+}
+function elevator(c,o){
+  let s=`<rect x="34" y="16" width="56" height="72" rx="3" stroke="${c}" stroke-width="5" fill="none"/>`;
+  s+=`<line x1="62" y1="18" x2="62" y2="86" stroke="${c}" stroke-width="2" opacity=".5"/>`;
+  if(o.person){const n=o.n;const xs=n===1?[62]:n===2?[50,74]:[46,62,78];for(const x of xs)s+=person(x,84,n===3?0.62:0.78,c)}
+  s+=`<polygon points="10,42 26,42 18,30" fill="${c}"/><polygon points="10,52 26,52 18,64" fill="${c}"/>`;
+  return s;
+}
+function stairs(c,o){
+  let s=`<polygon points="8,90 8,78 25,78 25,66 42,66 42,54 59,54 59,42 76,42 76,30 92,30 92,90" fill="${c}"/>`;
+  if(o.person)s+=person(50,54,0.85,c,true);
+  s+=arrow(c,o.dir);
+  return s;
+}
+const SCHEMES=[['#fff','#1756a9'],['#fff','#1d1d1f'],['#1d1d1f','#ffffff'],['#0d1b2e','#ffcc00'],['#fff','#1e7f4f'],['#fff','#7a3fa0']];
+function svg(kind,o){
+  const [fg,bg]=o.sc;
+  const body=kind==='E'?escalator(fg,o):kind==='V'?elevator(fg,o):stairs(fg,o);
+  const tr=`${o.flip?'translate(100 0) scale(-1 1) ':''}rotate(${o.rot} 50 50)`;
+  const border=bg==='#ffffff'?`<rect x="1.5" y="1.5" width="97" height="97" rx="10" fill="none" stroke="#1d1d1f" stroke-width="3"/>`:'';
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="12" fill="${bg}"/>${border}<g transform="${tr}">${body}</g></svg>`;
+}
+
+// ---------- game state ----------
+const LABEL={E:'エスカレーター',V:'エレベーター',S:'階段'};
+const st={on:false,score:0,combo:0,max:0,miss:0,n:0,ok:0,cur:null,limit:2.6,left:0,lock:false};
+let best=0;try{best=+localStorage.getItem('picto-best')||0}catch(e){}
+const level=()=>1+Math.floor(st.ok/8);
+
+function makeCard(){
+  const L=level();
+  let kind=L>=3&&Math.random()<0.22?'S':(Math.random()<0.5?'E':'V');
+  const o={
+    sc:L>=2?rnd(SCHEMES):SCHEMES[Math.random()<0.5?0:1],
+    flip:L>=2&&Math.random()<0.5,
+    rot:L>=4?(Math.random()-.5)*24:0,
+    person:!(L>=3&&Math.random()<0.3),
+    n:1+(Math.random()*3|0),
+    dir:Math.random()<0.5?1:-1
+  };
+  let lab='';
+  if(L>=4&&Math.random()<0.55){
+    lab=Math.random()<0.5?LABEL[kind]:LABEL[rnd(['E','V','S'].filter(k=>k!==kind))];
+  }
+  return{kind,o,lab};
+}
+const ANS={E:'L',V:'R',S:'D'};
+
+function next(){
+  st.cur=makeCard();st.lock=false;
+  st.limit=Math.max(0.85,2.6-st.ok*0.045);st.left=st.limit;
+  card.innerHTML=svg(st.cur.kind,st.cur.o)+`<div class="lab"></div>`;
+  card.querySelector('.lab').textContent=st.cur.lab;
+  card.style.transition='none';card.style.transform='scale(.85)';card.style.opacity='0';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{card.style.transition='';card.style.transform='';card.style.opacity='1'}));
+  $('bD').hidden=level()<3;
+  $('lv').textContent='LEVEL '+level();
+}
+
+function judge(dir){
+  if(!st.on||st.lock)return;
+  st.lock=true;st.n++;
+  const good=dir===ANS[st.cur.kind];
+  const off={L:'translate(-120vw,0) rotate(-25deg)',R:'translate(120vw,0) rotate(25deg)',D:'translate(0,80vh) rotate(8deg)',T:'scale(.7)'}[dir];
+  card.style.transform=off;card.style.opacity='0';
+  if(good){
+    st.ok++;st.combo++;st.max=Math.max(st.max,st.combo);
+    st.score+=1+Math.floor(st.combo/10);
+    flash('○','var(--ok)');
+  }else{
+    st.combo=0;st.miss++;
+    flash(dir==='T'?'時間切れ':'×　'+LABEL[st.cur.kind],'var(--bad)');
+  }
+  render();
+  if(st.miss>=3){setTimeout(end,550);return}
+  setTimeout(next,good?160:650);
+}
+function flash(t,c){fb.textContent=t;fb.style.color=c;fb.classList.add('on');setTimeout(()=>fb.classList.remove('on'),380)}
+function render(){
+  $('score').textContent=st.score;
+  $('combo').textContent=st.combo>=3?`${st.combo}コンボ${st.combo>=10?'　+'+(1+Math.floor(st.combo/10))+'点':''}`:'';
+  [...$('lives').children].forEach((h,i)=>h.className=i<3-st.miss?'':'x');
+}
+
+function start(){
+  Object.assign(st,{on:true,score:0,combo:0,max:0,miss:0,n:0,ok:0});
+  ov.classList.add('h');render();next();
+}
+const RANKS=[[0,'迷子','案内表示をよく見よう'],[15,'駅員見習い','基本はばっちり'],[35,'案内係','乗り換え案内も任せられる'],[60,'駅長','どんな図柄も見逃さない'],[90,'ピクトグラム職人','もはや自分でデザインできる']];
+function end(){window.__siteOver&&__siteOver();
+  st.on=false;
+  const rk=[...RANKS].reverse().find(r=>st.score>=r[0]);
+  const nb=st.score>best;if(nb){best=st.score;try{localStorage.setItem('picto-best',best)}catch(e){}}
+  box.innerHTML=`<h2>終了！</h2><div class="big">${st.score}</div><div class="rk">${rk[1]}</div><p>${rk[2]}</p>
+  <div class="sts"><div>正解<b>${st.ok}</b></div><div>正答率<b>${st.n?Math.round(st.ok/st.n*100):0}%</b></div><div>最大コンボ<b>${st.max}</b></div></div>
+  <p class="sm">${nb?'ハイスコア更新！':'ベスト '+best}</p><button class="go" id="go">もう一回</button>`;
+  $('go').onclick=start;ov.classList.remove('h');$('go').focus();
+}
+
+// ---------- timer loop ----------
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(st.on&&!st.lock){st.left-=dt;if(st.left<=0)judge('T')}
+  tbar.style.width=(st.on?Math.max(0,st.left/st.limit*100):100)+'%';
+  tbar.style.background=st.left/st.limit<0.3?'var(--bad)':'var(--yel)';
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- input ----------
+let drag=null;
+card.addEventListener('pointerdown',e=>{if(!st.on||st.lock)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};card.classList.add('drag');try{card.setPointerCapture(e.pointerId)}catch(_){}});
+card.addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  card.style.transform=`translate(${dx}px,${Math.max(0,dy)}px) rotate(${dx/15}deg)`;
+  $('bL').classList.toggle('hot',dx<-40);$('bR').classList.toggle('hot',dx>40);$('bD').classList.toggle('hot',dy>50&&Math.abs(dx)<40);
+});
+function release(e){
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag=null;card.classList.remove('drag');
+  ['bL','bR','bD'].forEach(b=>$(b).classList.remove('hot'));
+  if(dx<-50)judge('L');else if(dx>50)judge('R');else if(dy>60&&level()>=3)judge('D');else card.style.transform='';
+}
+card.addEventListener('pointerup',release);card.addEventListener('pointercancel',release);
+$('bL').onclick=()=>judge('L');$('bR').onclick=()=>judge('R');$('bD').onclick=()=>judge('D');
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')judge('L');else if(e.key==='ArrowRight')judge('R');
+  else if(e.key==='ArrowDown'&&level()>=3){judge('D');e.preventDefault()}
+});
+$('go').onclick=start;
+
+// intro examples
+$('ex').innerHTML=[['E','エスカレーター'],['V','エレベーター'],['S','階段']].map(([k,t])=>`<div>${svg(k,{sc:SCHEMES[0],flip:false,rot:0,person:true,n:2,dir:1})}${t}</div>`).join('');
+window.__sitePlaying=()=>{try{return !!(st.on)}catch(e){return false}};
+}
+</script>
+<script src="../../js/site.js" data-retry="#go" data-delay="60" data-pause="top:62px;right:96px"></script>
+</body>
+</html>

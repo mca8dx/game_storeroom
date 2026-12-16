@@ -1,0 +1,185 @@
+/* サイト共通スクリプト
+ *  - ゲームオーバー画面に「広告枠」「コンティニュー」「トップに戻る」を追加
+ *  - プレイ中にポーズボタン（再開／トップに戻る）
+ *
+ * 広告の切り替え（ADS.mode）:
+ *   'preview' … 広告の位置がわかる仮の枠を表示（今の状態）
+ *   'live'    … 広告サービスのコードを入れたあとに切り替える（ADS.renderInline を実装）
+ *   'off'     … 広告を出さない
+ *
+ * 各ゲームの読み込み側の設定（script タグの data-*）:
+ *   data-retry   結果画面の「もう一度」ボタンのセレクタ
+ *   data-delay   結果画面が出るまでの待ち時間（ms）
+ *   data-pause   ポーズボタンの位置（CSS）
+ * ゲーム側のコードには次の2つを埋め込んである:
+ *   終了関数の先頭で window.__siteOver() を呼ぶ
+ *   window.__sitePlaying = () => プレイ中なら true
+ */
+window.ADS = window.ADS || { mode: 'preview' };
+
+(function () {
+  var me = document.currentScript, d = (me && me.dataset) || {};
+  var HOME = d.home || '../../index.html';
+
+  /* ---------- 見た目 ---------- */
+  var st = document.createElement('style');
+  st.textContent =
+    '.site-ad{width:100%;max-width:320px;height:100px;margin:12px auto;border:2px dashed rgba(128,118,150,.6);border-radius:10px;' +
+    'display:flex;flex-direction:column;align-items:center;justify-content:center;font:500 11px/1.5 "M PLUS Rounded 1c",sans-serif;' +
+    'color:rgba(120,110,140,.95);background:repeating-linear-gradient(45deg,rgba(150,140,170,.12) 0 8px,rgba(150,140,170,.04) 8px 16px);position:relative;box-sizing:border-box}' +
+    '.site-ad b{font-size:13px}' +
+    '.site-ad::before{content:"広告";position:absolute;top:3px;left:7px;font-size:9px;letter-spacing:.1em;opacity:.8}' +
+    '.site-top{display:block;width:fit-content;margin:10px auto 0;padding:9px 22px;border-radius:999px;border:2px solid currentColor;' +
+    'color:inherit;background:transparent;font:800 14px/1.2 inherit;font-family:inherit;text-decoration:none;opacity:.8;cursor:pointer}' +
+    '.site-top:hover{opacity:1}' +
+    '.site-pbtn{position:fixed;z-index:2147483000;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.85);' +
+    'background:rgba(10,10,25,.55);display:none;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:0;' +
+    '-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    '.site-pbtn i{display:block;width:4px;height:14px;border-radius:2px;background:#fff}' +
+    '.site-pbtn.on{display:flex}' +
+    '.site-pause{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;' +
+    'background:rgba(8,8,22,.72);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;touch-action:none}' +
+    '.site-pause .c{width:min(82vw,300px);background:#fffaf0;color:#2a2238;border-radius:20px;padding:22px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}' +
+    '.site-pause h2{margin:0 0 16px;font:400 28px/1.1 "Dela Gothic One",sans-serif;letter-spacing:.04em}' +
+    '.site-pause button,.site-pause a{display:block;width:100%;box-sizing:border-box;border:0;border-radius:999px;padding:13px 0;margin-top:10px;' +
+    'font:800 16px/1 "M PLUS Rounded 1c",sans-serif;cursor:pointer;text-decoration:none}' +
+    '.site-pause .r{background:#ffc93c;color:#3a2a00;box-shadow:0 4px 0 #c98f00}' +
+    '.site-pause a{background:#ece4f6;color:#4a3d63}' +
+    '.site-pause p{margin:12px 0 0;font-size:11px;color:#8a7f99}';
+  document.head.appendChild(st);
+
+  /* ---------- 時間を止める仕組み ---------- */
+  var paused = false, pStart = 0, offset = 0, held = [];
+  var rawNow = performance.now.bind(performance);
+  var rawRAF = window.requestAnimationFrame.bind(window);
+  var rawST = window.setTimeout.bind(window), rawCT = window.clearTimeout.bind(window);
+  performance.now = function () { return (paused ? pStart : rawNow()) - offset; };
+  window.requestAnimationFrame = function (cb) {
+    return rawRAF(function (t) {
+      if (paused) { held.push(cb); return; }
+      cb(t - offset);
+    });
+  };
+  var timers = {}, seq = 1e6;
+  window.setTimeout = function (fn, ms) {
+    if (typeof fn !== 'function') return rawST.apply(window, arguments);
+    var args = [].slice.call(arguments, 2), id = ++seq, r = { fn: fn, args: args };
+    ms = +ms || 0;
+    function arm(wait) {
+      r.due = rawNow() + wait;
+      r.h = rawST(function () { delete timers[id]; r.fn.apply(window, r.args); }, wait);
+    }
+    r.arm = arm;
+    if (paused) r.left = ms; else arm(ms);
+    timers[id] = r;
+    return id;
+  };
+  window.clearTimeout = function (id) {
+    var r = timers[id];
+    if (r) { if (r.h != null) rawCT(r.h); delete timers[id]; } else rawCT(id);
+  };
+  function freeze() {
+    paused = true; pStart = rawNow();
+    for (var k in timers) { var r = timers[k]; if (r.h != null) { rawCT(r.h); r.h = null; r.left = Math.max(0, r.due - rawNow()); } }
+  }
+  function thaw() {
+    offset += rawNow() - pStart; paused = false;
+    var q = held; held = [];
+    q.forEach(function (cb) { rawRAF(function (t) { cb(t - offset); }); });
+    for (var k in timers) { var r = timers[k]; if (r.h == null) r.arm(r.left || 0); }
+  }
+
+  /* ---------- ポーズ画面 ---------- */
+  // 各ゲームのコード内で window.__sitePlaying を定義している
+  var playing = function () { return typeof window.__sitePlaying === 'function' && window.__sitePlaying(); };
+  var pbtn = document.createElement('button'), pov = null;
+  pbtn.className = 'site-pbtn'; pbtn.setAttribute('aria-label', 'ポーズ');
+  pbtn.innerHTML = '<i></i><i></i>';
+  pbtn.style.cssText = d.pause || 'top:10px;left:10px';
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) {
+    pbtn.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+  });
+  pbtn.addEventListener('click', function (e) { e.stopPropagation(); pause(); });
+  document.body.appendChild(pbtn);
+
+  function pause() {
+    if (paused || !playing()) return;
+    freeze();
+    pov = document.createElement('div');
+    pov.className = 'site-pause';
+    pov.innerHTML = '<div class="c" role="dialog" aria-label="ポーズ"><h2>ポーズ</h2>' +
+      '<button class="r" type="button">つづける</button><a href="' + HOME + '">トップに戻る</a>' +
+      '<p>Esc キーでも再開できます</p></div>';
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'].forEach(function (ev) {
+      pov.addEventListener(ev, function (e) { e.stopPropagation(); });
+    });
+    pov.querySelector('.r').addEventListener('click', resume);
+    document.body.appendChild(pov);
+    pbtn.classList.remove('on');
+    pov.querySelector('.r').focus();
+  }
+  function resume() {
+    if (!paused) return;
+    if (pov) { pov.remove(); pov = null; }
+    thaw();
+  }
+  window.addEventListener('keydown', function (e) {
+    if (paused) {
+      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') resume();
+      if (!(pov && pov.contains(e.target))) { e.stopImmediatePropagation(); e.preventDefault(); }
+      return;
+    }
+    if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && playing()) { e.stopImmediatePropagation(); pause(); }
+  }, true);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
+  // data-near: ゲーム側の既存ボタンの左隣にポーズボタンを置く
+  function place() {
+    var n = d.near && document.querySelector(d.near);
+    if (!n) return;
+    var r = n.getBoundingClientRect();
+    if (!r.width) return;
+    pbtn.style.top = (r.top + r.height / 2 - 20) + 'px';
+    pbtn.style.left = (r.left - 48) + 'px';
+  }
+  (function watch() {
+    var on = !paused && playing();
+    if (on) place();
+    pbtn.classList.toggle('on', on);
+    rawST(watch, 250);
+  })();
+  window.addEventListener('resize', place);
+
+  /* ---------- ゲームオーバー画面 ---------- */
+  function decorate(tries) {
+    var btn = d.retry && document.querySelector(d.retry);
+    if (!btn || btn.offsetParent === null) {
+      if (tries > 0) rawST(function () { decorate(tries - 1); }, 150);
+      return;
+    }
+    if (btn.dataset.siteDone) return;
+    btn.dataset.siteDone = '1';
+    btn.textContent = 'コンティニュー';
+    // ボタンが横並びの枠（ボタン2個以上の横方向 flex）に入っている場合は枠ごと基準にする
+    var par = btn.parentElement, cs = getComputedStyle(par);
+    var isRow = /flex/.test(cs.display) && !/column/.test(cs.flexDirection) &&
+      par.querySelectorAll(':scope > button, :scope > a').length > 1;
+    var anchor = isRow ? par : btn;
+    var old = anchor.parentElement.querySelectorAll(':scope > .site-ad, :scope > .site-top');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+    if (window.ADS.mode !== 'off') {
+      var ad = document.createElement('div');
+      ad.className = 'site-ad';
+      if (window.ADS.mode === 'preview') ad.innerHTML = '<b>ゲームオーバー画面の広告枠</b>320×100 バナー';
+      anchor.parentElement.insertBefore(ad, anchor);
+      if (window.ADS.mode === 'live' && typeof window.ADS.renderInline === 'function') window.ADS.renderInline(ad);
+    }
+    var top = document.createElement('a');
+    top.className = 'site-top'; top.href = HOME; top.textContent = 'トップに戻る';
+    anchor.parentElement.insertBefore(top, anchor.nextSibling);
+  }
+  // 各ゲームの終了関数の先頭から呼ばれる
+  window.__siteOver = function () {
+    if (paused) resume();
+    rawST(function () { decorate(20); }, +d.delay || 60);
+  };
+})();

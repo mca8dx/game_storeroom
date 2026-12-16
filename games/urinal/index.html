@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>的を狙え 小便器チャレンジ</title>
+<meta name="description" content="小便器に貼られたハエの的を狙っておしっこを当てるブラウザゲーム。指やマウスで狙いを動かし、押している間だけ発射される。終盤は勢いが落ちて狙いがブレるので、上を狙って補正しながらハイスコアと清潔さを目指す。タイル張りのトイレを描いたカジュアルなアクションゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--ink:#10223a;--acc:#ffcc1f;--card:light-dark(#ffffff,#13202b);--cink:light-dark(#10223a,#eef4f8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2b36;font-family:"M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;touch-action:none}
+#hud{position:fixed;top:0;left:0;right:0;padding:max(10px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;gap:12px;pointer-events:none;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#sc{font-size:34px;font-weight:800;line-height:1}
+#cb{font-size:15px;font-weight:800;color:var(--acc);margin-top:4px;min-height:20px}
+.g{width:min(42vw,170px);font-size:13px;font-weight:800;margin-bottom:6px}
+.bar{height:12px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:2px;border:2px solid rgba(255,255,255,.7)}
+.bar i{display:block;height:100%;width:100%;transition:width .1s}
+#bl i{background:var(--acc)}#ms i{background:#a8743a;width:0}
+#ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(16,34,58,.55)}
+#ov.h{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:22px;padding:26px 24px;max-width:380px;width:100%;text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.25)}
+.card h1{font-size:34px;line-height:1.05;margin:0 0 12px;font-weight:800}
+.card p{font-size:16px;line-height:1.6;margin:0 0 10px}
+.card .big{font-size:52px;font-weight:800;line-height:1;margin:6px 0}
+.card .rk{font-size:22px;font-weight:800;color:#e0a100;margin-bottom:10px}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.st div{background:light-dark(#eef4f8,#1d2e3b);border-radius:12px;padding:8px 4px;font-size:13px}
+.st b{display:block;font-size:20px}
+button{font:800 18px "M PLUS Rounded 1c",sans-serif;background:var(--acc);color:#10223a;border:0;border-radius:14px;padding:14px 34px;min-height:52px;cursor:pointer;box-shadow:0 5px 0 #c99a00}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #c99a00}
+button:focus-visible{outline:3px solid #4fb3e8;outline-offset:3px}
+.tip{font-size:13px!important;opacity:.75}
+</style>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div><div id="sc">0</div><div id="cb"></div></div>
+  <div>
+    <div class="g">残量<div class="bar" id="bl"><i></i></div></div>
+    <div class="g">汚れ<div class="bar" id="ms"><i></i></div></div>
+  </div>
+</div>
+<div id="ov"><div class="card" id="cd">
+  <h1>的を狙え！<br>小便器チャレンジ</h1>
+  <p>押している間だけ出ます。<br>指（マウス）を動かしてハエを狙おう。</p>
+  <p class="tip">ハエに当て続けるとコンボで倍率アップ。外すと床が汚れます。終盤は勢いが落ちるので、少し上を狙うのがコツ。</p>
+  <button id="btn">スタート</button>
+</div></div>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const scEl=$('sc'),cbEl=$('cb'),blEl=$('bl').firstElementChild,msEl=$('ms').firstElementChild,ov=$('ov'),cd=$('cd');
+let W=0,H=0,S=1,U={};
+const G=1500,T=0.5,EMIT=80,DUR=18;
+
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  S=Math.max(0.6,Math.min(W,H*0.55)/400);
+  const w=230*S,h=430*S,top=Math.max(H*0.16,70);
+  U={cx:W/2,w,h,top,bot:top+h,ex:W/2,ey:top+h*0.58,rx:w*0.36,ry:h*0.30,floor:Math.max(top+h+20*S,H*0.86)};
+  if(st.mode!=='play'){fly.x=U.ex;fly.y=U.ey;pickFly();}
+}
+
+const st={mode:'title',score:0,combo:0,maxCombo:0,bladder:100,mess:0,total:0,hits:0,flowT:0,t:0,press:false,burst:0,id:0,acc:0,lastMsg:0,mult:1};
+let parts=[],drops=[],stains=[],floats=[];
+const ptr={x:0,y:0,off:0},aim={x:0,y:0};
+const fly={x:0,y:0,tx:0,ty:0,shake:0,ang:0,hop:3,boost:0};
+
+function pickFly(far){
+  for(let k=0;k<8;k++){
+    const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*0.72;
+    const x=U.ex+Math.cos(a)*U.rx*r,y=U.ey+Math.sin(a)*U.ry*r;
+    if(!far||Math.hypot(x-fly.x,y-fly.y)>U.rx*0.6){fly.tx=x;fly.ty=y;return}
+  }
+}
+const nz=(t,o)=>(Math.sin(t*1.3+o)+0.6*Math.sin(t*2.7+o*2+1)+0.3*Math.sin(t*5.1+o*3+2))/1.9;
+const inBowl=(x,y)=>((x-U.ex)/U.rx)**2+((y-U.ey)/U.ry)**2<=1;
+const inUrinal=(x,y)=>x>U.cx-U.w/2&&x<U.cx+U.w/2&&y>U.top&&y<U.bot*0.97;
+
+function start(){
+  Object.assign(st,{mode:'play',score:0,combo:0,maxCombo:0,bladder:100,mess:0,total:0,hits:0,flowT:0,t:0,press:false,acc:0,lastMsg:0,mult:1});
+  parts=[];drops=[];stains=[];floats=[];
+  fly.x=U.ex;fly.y=U.ey;pickFly();aim.x=ptr.x=U.ex;aim.y=ptr.y=U.ey;
+  ov.classList.add('h');float(W/2,H*0.5,'押して発射！','#fff',1.6);
+}
+
+function float(x,y,txt,c,life=0.9){floats.push({x,y,txt,c,life,max:life})}
+
+function land(p){
+  const x=p.ox+p.vx*T,y=p.oy+p.vy*T+0.5*G*S*T*T;
+  st.total++;
+  const r=14*S,d=Math.hypot(x-fly.x,y-fly.y);
+  let col='rgba(255,236,120,0.9)';
+  if(d<r*1.2){
+    st.combo++;st.hits++;st.maxCombo=Math.max(st.maxCombo,st.combo);
+    const m=1+Math.floor(st.combo/20);
+    if(m>st.mult){float(fly.x,fly.y-30*S,'×'+m+'！','#ffcc1f',1.1)}
+    st.mult=m;st.score+=10*m;fly.shake=0.25;
+    if(st.combo%25===0)float(fly.x,fly.y-50*S,st.combo+'コンボ','#fff',1);
+  }else if(d<r*2.6){st.score+=3*st.mult}
+  else if(inBowl(x,y)){st.score+=1}
+  else if(inUrinal(x,y)){}
+  else{
+    st.combo=0;st.mult=1;st.mess=Math.min(100,st.mess+0.5);
+    if(stains.length>320)stains.shift();
+    const fl=y>U.floor;
+    stains.push({x:x+(Math.random()-.5)*8*S,y:fl?Math.max(y,U.floor+4):y,r:(4+Math.random()*6)*S,fl});
+    if(st.t-st.lastMsg>1.4){float(x,y-20*S,['あっ…','床が！','ズレてる！'][Math.random()*3|0],'#ffd0a0');st.lastMsg=st.t}
+    col='rgba(255,220,90,0.8)';
+  }
+  for(let i=0;i<3;i++)drops.push({x,y,vx:(Math.random()-.5)*160*S,vy:-(60+Math.random()*120)*S,life:0.35+Math.random()*0.2,c:col});
+}
+
+function update(dt){
+  st.t+=dt;
+  // fly
+  const prog=1-st.bladder/100;
+  fly.hop-=dt;if(fly.hop<=0){pickFly(true);fly.boost=0.45;fly.hop=2+Math.random()*3*(1-prog*0.5)}
+  fly.boost=Math.max(0,fly.boost-dt);fly.shake=Math.max(0,fly.shake-dt);
+  const sp=(30+90*prog)*S*(fly.boost>0?4:1);
+  const dx=fly.tx-fly.x,dy=fly.ty-fly.y,dd=Math.hypot(dx,dy);
+  if(dd<3)pickFly();else{const m=Math.min(dd,sp*dt);fly.x+=dx/dd*m;fly.y+=dy/dd*m;fly.ang=Math.atan2(dy,dx)+Math.PI/2}
+  if(st.mode!=='play')return;
+  // aim
+  const k=1-Math.exp(-8*dt),A=(6+26*prog)*S;
+  aim.x+=(ptr.x-aim.x)*k;aim.y+=(ptr.y+ptr.off-aim.y)*k;
+  // emit
+  if(st.press&&st.bladder>0){
+    st.flowT+=dt;st.bladder=Math.max(0,st.bladder-100/DUR*dt);
+    const ramp=0.55+0.45*Math.min(1,st.flowT/0.25);
+    const curve=st.bladder>35?1:0.7+0.3*(st.bladder/35);
+    const pr=ramp*curve*(1+0.03*Math.sin(st.t*9));
+    const pe=1-(1-pr)*0.5;
+    st.acc+=EMIT*dt;
+    while(st.acc>=1){
+      st.acc--;
+      const ox=U.cx,oy=H+30*S;
+      const tx=aim.x+nz(st.t,0)*A+(Math.random()-.5)*4*S,ty=aim.y+nz(st.t,7)*A+(Math.random()-.5)*4*S;
+      const g=G*S;
+      parts.push({ox,oy,vx:(tx-ox)/T*pe,vy:((ty-oy)-0.5*g*T*T)/T*pe,t:0,b:st.burst,id:st.id++});
+    }
+  }
+  for(const p of parts)p.t+=dt;
+  while(parts.length&&parts[0].t>=T)land(parts.shift());
+  if(st.mess>=100){end(true);return}
+  if(st.bladder<=0&&!parts.length)end(false);
+}
+
+function updFx(dt){
+  for(const d of drops){d.vy+=900*S*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.life-=dt}
+  drops=drops.filter(d=>d.life>0);
+  for(const f of floats){f.life-=dt;f.y-=30*S*dt}
+  floats=floats.filter(f=>f.life>0);
+}
+
+// ---------- drawing ----------
+function drawRoom(){
+  const tile=48*S;
+  ctx.fillStyle='#bfe0ee';ctx.fillRect(0,0,W,U.floor);
+  ctx.strokeStyle='#9cc7d9';ctx.lineWidth=2;ctx.beginPath();
+  for(let x=(W/2)%tile;x<W;x+=tile){ctx.moveTo(x,0);ctx.lineTo(x,U.floor)}
+  for(let y=U.floor%tile;y<U.floor;y+=tile){ctx.moveTo(0,y);ctx.lineTo(W,y)}
+  ctx.stroke();
+  ctx.fillStyle='#3d6f86';ctx.fillRect(0,U.floor-6*S,W,6*S);
+  ctx.fillStyle='#5f7c88';ctx.fillRect(0,U.floor,W,H-U.floor);
+  ctx.strokeStyle='#536f7a';ctx.beginPath();
+  const ft=60*S;
+  for(let x=(W/2)%ft-ft;x<W+ft;x+=ft){ctx.moveTo(x,U.floor);ctx.lineTo(W/2+(x-W/2)*2.2,H)}
+  ctx.stroke();
+}
+function drawStains(){
+  for(const s of stains){
+    ctx.fillStyle=s.fl?'rgba(230,190,40,0.35)':'rgba(220,180,40,0.28)';
+    ctx.beginPath();
+    if(s.fl)ctx.ellipse(s.x,s.y,s.r*1.8,s.r*0.6,0,0,7);else ctx.ellipse(s.x,s.y,s.r,s.r*1.3,0,0,7);
+    ctx.fill();
+  }
+}
+function drawUrinal(){
+  const {cx,w,h,top}=U,x0=cx-w/2,x1=cx+w/2;
+  // pipe
+  const pg=ctx.createLinearGradient(cx-10*S,0,cx+10*S,0);
+  pg.addColorStop(0,'#8a9aa3');pg.addColorStop(.5,'#f4f8fa');pg.addColorStop(1,'#7d8d96');
+  ctx.fillStyle=pg;ctx.fillRect(cx-9*S,0,18*S,top+10*S);
+  ctx.fillStyle='#dfe7eb';ctx.beginPath();ctx.roundRect(cx-30*S,top-34*S,60*S,30*S,8*S);ctx.fill();
+  ctx.fillStyle='#2a3a44';ctx.beginPath();ctx.arc(cx,top-19*S,6*S,0,7);ctx.fill();
+  ctx.fillStyle='#e04848';ctx.beginPath();ctx.arc(cx,top-19*S,2.5*S,0,7);ctx.fill();
+  // shadow
+  ctx.fillStyle='rgba(0,40,60,0.18)';ctx.beginPath();ctx.ellipse(cx+8*S,top+h*0.55,w*0.56,h*0.52,0,0,7);ctx.fill();
+  // body
+  const p=new Path2D();
+  p.moveTo(cx-w*0.42,top);p.quadraticCurveTo(x0,top,x0,top+h*0.12);
+  p.lineTo(x0+w*0.02,top+h*0.70);p.quadraticCurveTo(x0+w*0.06,top+h,cx,top+h);
+  p.quadraticCurveTo(x1-w*0.06,top+h,x1-w*0.02,top+h*0.70);
+  p.lineTo(x1,top+h*0.12);p.quadraticCurveTo(x1,top,cx+w*0.42,top);p.closePath();
+  const bg=ctx.createLinearGradient(x0,0,x1,0);
+  bg.addColorStop(0,'#cdd8de');bg.addColorStop(.25,'#ffffff');bg.addColorStop(.7,'#f3f7f9');bg.addColorStop(1,'#b9c6cd');
+  ctx.fillStyle=bg;ctx.fill(p);ctx.strokeStyle='#a9b8c0';ctx.lineWidth=2;ctx.stroke(p);
+  // bowl
+  const ig=ctx.createRadialGradient(U.ex,U.ey-U.ry*0.3,U.rx*0.1,U.ex,U.ey,U.rx*1.1);
+  ig.addColorStop(0,'#f6fafc');ig.addColorStop(1,'#c3d2da');
+  ctx.fillStyle=ig;ctx.beginPath();ctx.ellipse(U.ex,U.ey,U.rx,U.ry,0,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(120,145,158,0.6)';ctx.stroke();
+  // drain
+  const dy=top+h*0.86;
+  ctx.fillStyle='#9aa9b1';ctx.beginPath();ctx.ellipse(cx,dy,22*S,7*S,0,0,7);ctx.fill();
+  ctx.strokeStyle='#6c7b83';ctx.lineWidth=1.5;ctx.beginPath();
+  for(let i=-2;i<=2;i++){ctx.moveTo(cx+i*7*S,dy-4*S);ctx.lineTo(cx+i*7*S,dy+4*S)}ctx.stroke();
+  // lip highlight
+  ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineWidth=4*S;ctx.beginPath();
+  ctx.ellipse(cx,top+h*0.93,w*0.38,h*0.06,0,Math.PI*0.15,Math.PI*0.85);ctx.stroke();
+}
+function drawFly(){
+  const r=14*S;let {x,y}=fly;
+  if(fly.shake>0){x+=(Math.random()-.5)*4*S;y+=(Math.random()-.5)*4*S}
+  ctx.strokeStyle='rgba(224,72,72,0.45)';ctx.lineWidth=2*S;ctx.setLineDash([5*S,5*S]);
+  ctx.beginPath();ctx.arc(x,y,r*2.6,0,7);ctx.stroke();ctx.setLineDash([]);
+  ctx.save();ctx.translate(x,y);ctx.rotate(fly.ang);
+  const flap=fly.boost>0?Math.sin(st.t*80)*0.5:0;
+  ctx.fillStyle='rgba(200,225,240,0.75)';ctx.strokeStyle='rgba(60,80,95,0.6)';ctx.lineWidth=1;
+  for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*r*0.55,r*0.15,r*0.75,r*0.35,s*(0.5+flap),0,7);ctx.fill();ctx.stroke()}
+  ctx.fillStyle='#2b2f33';ctx.beginPath();ctx.ellipse(0,r*0.25,r*0.42,r*0.7,0,0,7);ctx.fill();
+  ctx.fillStyle='#3b4247';ctx.beginPath();ctx.arc(0,-r*0.5,r*0.36,0,7);ctx.fill();
+  ctx.fillStyle='#c0392b';for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*r*0.22,-r*0.62,r*0.16,0,7);ctx.fill()}
+  ctx.strokeStyle='#2b2f33';ctx.lineWidth=1.5*S;ctx.beginPath();
+  for(const s of[-1,1])for(let i=0;i<3;i++){ctx.moveTo(s*r*0.3,r*(0.0+i*0.3));ctx.lineTo(s*r*0.7,r*(-0.1+i*0.38))}
+  ctx.stroke();ctx.restore();
+}
+function pos(p,t){return[p.ox+p.vx*t,p.oy+p.vy*t+0.5*G*S*t*t]}
+function drawStream(){
+  ctx.lineCap='round';
+  for(let i=1;i<parts.length;i++){
+    const a=parts[i-1],b=parts[i];
+    if(a.b!==b.b||b.id!==a.id+1)continue;
+    const [x1,y1]=pos(a,a.t),[x2,y2]=pos(b,b.t),k=b.t/T;
+    ctx.strokeStyle=`rgba(255,${206+k*30|0},40,${0.85-k*0.25})`;
+    ctx.lineWidth=(9-6*k)*S;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  }
+  ctx.fillStyle='rgba(255,250,200,0.7)';
+  for(const p of parts){const [x,y]=pos(p,p.t),k=p.t/T;ctx.beginPath();ctx.arc(x-1*S,y-1*S,(2.2-1.4*k)*S,0,7);ctx.fill()}
+  for(const d of drops){ctx.fillStyle=d.c;ctx.beginPath();ctx.arc(d.x,d.y,2.2*S,0,7);ctx.fill()}
+}
+function drawUI(){
+  if(st.mode==='play'){
+    const ax=ptr.x,ay=ptr.y+ptr.off;
+    ctx.strokeStyle=st.press?'rgba(255,255,255,0.55)':'rgba(255,255,255,0.3)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(ax,ay,10*S,0,7);ctx.moveTo(ax-16*S,ay);ctx.lineTo(ax-6*S,ay);ctx.moveTo(ax+6*S,ay);ctx.lineTo(ax+16*S,ay);ctx.stroke();
+  }
+  ctx.textAlign='center';
+  for(const f of floats){
+    ctx.globalAlpha=Math.min(1,f.life/f.max*2);
+    ctx.font=`800 ${22*S}px "M PLUS Rounded 1c",sans-serif`;
+    ctx.lineWidth=5*S;ctx.strokeStyle='rgba(16,34,58,0.8)';ctx.strokeText(f.txt,f.x,f.y);
+    ctx.fillStyle=f.c;ctx.fillText(f.txt,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
+}
+function hud(){
+  scEl.textContent=st.score.toLocaleString();
+  cbEl.textContent=st.combo>=5?`${st.combo}コンボ ×${st.mult}`:'';
+  blEl.style.width=st.bladder+'%';msEl.style.width=st.mess+'%';
+}
+
+// ---------- end ----------
+const RANKS=[[0,'見習い','まずは便器の中に収めよう'],[1500,'一般人','可もなく不可もなく'],[4000,'ベテラン','清掃員さんもひと安心'],[8000,'職人','その軌道、美しい'],[13000,'便器の神','ハエも感服している']];
+let best=0;try{best=+localStorage.getItem('urinal-best')||0}catch(e){}
+function end(fail){window.__siteOver&&__siteOver();
+  st.mode='end';st.press=false;parts=[];
+  const rk=[...RANKS].reverse().find(r=>st.score>=r[0]);
+  const nb=st.score>best;if(nb){best=st.score;try{localStorage.setItem('urinal-best',best)}catch(e){}}
+  const accp=st.total?Math.round(st.hits/st.total*100):0;
+  cd.innerHTML=`<h1>${fail?'清掃員に怒られた！':'スッキリ！'}</h1>
+  <div class="big">${st.score.toLocaleString()}</div>
+  <div class="rk">${fail?'出入り禁止':rk[1]}</div>
+  <p>${fail?'床がびしょびしょ…汚れゲージが満タンになりました':rk[2]}</p>
+  <div class="st"><div>ハエ命中率<b>${accp}%</b></div><div>最大コンボ<b>${st.maxCombo}</b></div><div>汚れ<b>${Math.round(st.mess)}%</b></div></div>
+  <p class="tip">${nb?'ハイスコア更新！':'ベスト '+best.toLocaleString()}</p>
+  <button id="btn">もう一回</button>`;
+  $('btn').onclick=start;ov.classList.remove('h');$('btn').focus();
+}
+
+// ---------- input ----------
+function setPtr(e){ptr.x=e.clientX;ptr.y=e.clientY;ptr.off=e.pointerType==='touch'?-80*S:0}
+cv.addEventListener('pointerdown',e=>{if(st.mode!=='play')return;setPtr(e);if(st.bladder>0){st.press=true;st.flowT=0;st.burst++}try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(st.mode==='play'&&(st.press||e.pointerType==='mouse'))setPtr(e)});
+const up=()=>{st.press=false};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+$('btn').onclick=start;
+addEventListener('resize',resize);
+
+resize();
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.033,(now-last)/1000);last=now;
+  update(dt);updFx(dt);
+  drawRoom();drawStains();drawUrinal();drawFly();drawStream();drawUI();
+  if(st.mode==='play')hud();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/site.js" data-retry="#btn" data-delay="60" data-pause="top:70px;left:10px"></script>
+</body>
+</html>
