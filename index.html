@@ -121,11 +121,11 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
   <section class="news" aria-label="更新履歴">
     <h2>更新履歴</h2>
     <ul>
+      <li><time datetime="2026-12-17">2026.12.17</time><span>新作「商店街駆け抜けて」「本屋の品出し」を追加しました。</span></li>
       <li><time datetime="2026-12-17">2026.12.17</time><span>新作「ピンの意地」「カップの意地」を追加しました。</span></li>
       <li><time datetime="2026-12-16">2026.12.16</time><span>ゲームの結果やサイトをXにポストできるボタンを付けました。</span></li>
       <li><time datetime="2026-12-16">2026.12.16</time><span>新作「焼肉奉行」を追加しました。</span></li>
       <li><time datetime="2026-12-16">2026.12.16</time><span>トップページをリニューアル。シリーズ別・ジャンル別にゲームを探せるようにしました。</span></li>
-      <li><time datetime="2026-12-16">2026.12.16</time><span>ミニゲーム保管庫をオープンしました。ゲーム8本を公開中です。</span></li>
     </ul>
   </section>
 
@@ -168,14 +168,22 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
 
   <section class="shelf" id="genre">
     <h2>ジャンルから探す</h2>
-    <div class="tabs" role="group" aria-label="ジャンル"><button type="button" class="tab on" data-g="">すべて</button><button type="button" class="tab" data-g="スポーツ">スポーツ</button><button type="button" class="tab" data-g="飲食">飲食</button><button type="button" class="tab" data-g="日常">日常</button></div>
+    <div class="tabs" role="group" aria-label="ジャンル"><button type="button" class="tab on" data-g="">すべて</button><button type="button" class="tab" data-g="スポーツ">スポーツ</button><button type="button" class="tab" data-g="ショッピング">ショッピング</button><button type="button" class="tab" data-g="飲食">飲食</button><button type="button" class="tab" data-g="日常">日常</button></div>
     <div class="grid" id="ggrid">
+      <a class="card" href="games/shoten/index.html" data-genres="ショッピング">
+        <div class="thumb"><img src="thumbs/shoten.jpg" alt="商店街駆け抜けての画面" loading="lazy"><span class="badge new">NEW</span></div>
+        <div class="body"><div class="tags"><span class="tag">ショッピング</span></div><div class="title">商店街駆け抜けて</div><div class="hi" data-hi="shoten" hidden></div><div class="desc">タイムセールに間に合え！おばちゃんが商店街を全力疾走。ジャンプとしゃがみで障害物をよけて、特売をはしごしよう。</div><span class="play">あそぶ ▶</span></div>
+      </a>
+      <a class="card" href="games/honya/index.html" data-genres="ショッピング">
+        <div class="thumb"><img src="thumbs/honya.jpg" alt="本屋の品出しの画面" loading="lazy"><span class="badge new">NEW</span></div>
+        <div class="body"><div class="tags"><span class="tag">ショッピング</span></div><div class="title">本屋の品出し</div><div class="hi" data-hi="honya" hidden></div><div class="desc">店長が次々に積む本を、フリックで料理・旅行・漫画・図鑑の棚へ。本の山が天井に届いたら閉店。</div><span class="play">あそぶ ▶</span></div>
+      </a>
       <a class="card" href="games/pinrun/index.html" data-genres="スポーツ">
-        <div class="thumb"><img src="thumbs/pinrun.jpg" alt="ピンの意地の画面" loading="lazy"><span class="badge new">NEW</span></div>
+        <div class="thumb"><img src="thumbs/pinrun.jpg" alt="ピンの意地の画面" loading="lazy"></div>
         <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ピンの意地</div><div class="hi" data-hi="pinrun" hidden></div><div class="desc">ボウリングのピンになって、転がってくるボールを左右によけ続ける。ボールはどんどん増えて曲がってくる。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/cupnige/index.html" data-genres="スポーツ">
-        <div class="thumb"><img src="thumbs/cupnige.jpg" alt="カップの意地の画面" loading="lazy"><span class="badge new">NEW</span></div>
+        <div class="thumb"><img src="thumbs/cupnige.jpg" alt="カップの意地の画面" loading="lazy"></div>
         <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">カップの意地</div><div class="hi" data-hi="cupnige" hidden></div><div class="desc">ゴルフのカップになって、飛んでくるボールと旗を立てに来るキャディーさんから逃げ回る。</div><span class="play">あそぶ ▶</span></div>
       </a>
       <a class="card" href="games/bugyo/index.html" data-genres="飲食">
@@ -203,7 +211,7 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     © 2026 ミニゲーム保管庫
   </footer>
 </div>
-<script id="catalog" type="application/json">[{"id": "tennis4", "title": "ジジイ銃撃戦テニス4", "unit": ""}, {"id": "tennis3", "title": "ジジイ銃撃戦テニス3", "unit": ""}, {"id": "tennis2", "title": "ジジイ銃撃戦テニス2", "unit": ""}, {"id": "futsal", "title": "ジジイ銃撃戦フットサル", "unit": ""}, {"id": "tennis1", "title": "ジジイ銃撃戦テニス", "unit": ""}, {"id": "pinrun", "title": "ピンの意地", "unit": "sec"}, {"id": "cupnige", "title": "カップの意地", "unit": "sec"}, {"id": "bugyo", "title": "焼肉奉行", "unit": ""}, {"id": "kaki", "title": "牡蠣むき早対決", "unit": ""}, {"id": "pictogram", "title": "ピクトグラム仕分け", "unit": ""}, {"id": "urinal", "title": "的を狙え 小便器チャレンジ", "unit": ""}]</script>
+<script id="catalog" type="application/json">[{"id": "tennis4", "title": "ジジイ銃撃戦テニス4", "unit": ""}, {"id": "tennis3", "title": "ジジイ銃撃戦テニス3", "unit": ""}, {"id": "tennis2", "title": "ジジイ銃撃戦テニス2", "unit": ""}, {"id": "futsal", "title": "ジジイ銃撃戦フットサル", "unit": ""}, {"id": "tennis1", "title": "ジジイ銃撃戦テニス", "unit": ""}, {"id": "shoten", "title": "商店街駆け抜けて", "unit": ""}, {"id": "honya", "title": "本屋の品出し", "unit": ""}, {"id": "pinrun", "title": "ピンの意地", "unit": "sec"}, {"id": "cupnige", "title": "カップの意地", "unit": "sec"}, {"id": "bugyo", "title": "焼肉奉行", "unit": ""}, {"id": "kaki", "title": "牡蠣むき早対決", "unit": ""}, {"id": "pictogram", "title": "ピクトグラム仕分け", "unit": ""}, {"id": "urinal", "title": "的を狙え 小便器チャレンジ", "unit": ""}]</script>
 <script>
 {
   // ジャンル切り替え

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>本屋の品出し ｜ ミニゲーム保管庫</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="description" content="店長が次々に積んでいく本を、フリックで料理・旅行・漫画・図鑑の棚へ。逆さまの本はタップで直して、分厚い辞書は2回フリック。本の山が天井に届いたら終わり。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1e14;--paper:#fffaf0;--yel:#ffd23c;--red:#e04a3a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#f1e6d2;color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto}
+canvas{display:block;width:100%;height:100%}
+.ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(42,30,20,.62);padding:16px}
+.ov[hidden]{display:none}
+.box{width:min(92%,350px);background:var(--paper);color:var(--ink);border-radius:20px;padding:20px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.45);max-height:94%;overflow:auto}
+.box h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:38px;line-height:1.15;color:var(--red)}
+.box .sub{font-size:13px;color:#7a6a58;margin:4px 0 8px}
+.box h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:30px;line-height:1.15;color:var(--red)}
+.box p{font-weight:500;font-size:13px;line-height:1.65;margin:6px 0}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0;font-size:12px;text-align:left}
+.rules div{background:#f3e7d3;border-radius:8px;padding:5px 7px;line-height:1.4}
+.rules i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.box .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:48px;line-height:1.1;margin-top:4px}
+.rank{font-size:15px;color:#7a6a58}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.stats div{background:#f3e7d3;border-radius:10px;padding:6px 4px;font-size:12px;color:#7a6a58}
+.stats b{display:block;font-size:20px;color:var(--ink)}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px 0;margin-top:10px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;
+  background:var(--yel);color:#3a2a00;box-shadow:0 4px 0 #c99a00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a00}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6426824901351916"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="ov" id="ov">
+    <div class="box">
+      <h1>本屋の品出し</h1>
+      <div class="sub">店長、積みすぎです</div>
+      <p>店長がレジ台に積んでいく本が、1冊ずつ真ん中に来る。<b>フリックで棚へ</b>入れよう。</p>
+      <div class="rules">
+        <div><i style="background:#e04a3a"></i>← 料理</div><div><i style="background:#2f6fd6"></i>↑ 旅行</div>
+        <div><i style="background:#f2b705"></i>→ 漫画</div><div><i style="background:#2a9d5c"></i>↓ 図鑑</div>
+      </div>
+      <p style="font-size:12px">途中から変わり種も。<b>逆さまの本</b>はタップで向きを直してから。<b>色の濃い分厚い本</b>は2回フリック。<br>レジ台の本の山が天井に届いたら閉店。</p>
+      <button class="go" id="go">品出し開始</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W = 360, H = 640, sc = 1, dpr = 1;
+  function fit() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    sc = r.width / W; H = r.height / sc;
+    cx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+  }
+  addEventListener('resize', fit); fit();
+
+  // ジャンル（フリックの方向）
+  const G = {
+    cook:   { n: '料理', c: '#e04a3a', dir: 'L' },
+    travel: { n: '旅行', c: '#2f6fd6', dir: 'U' },
+    manga:  { n: '漫画', c: '#f2b705', dir: 'R' },
+    zukan:  { n: '図鑑', c: '#2a9d5c', dir: 'D' }
+  };
+  const KEYS = Object.keys(G);
+  const TITLES = {
+    cook: ['今夜のおかず', 'カレー大全', '10分ごはん', 'やみつき鍋'], travel: ['北海道', '京都さんぽ', 'ハワイ', '週末温泉'],
+    manga: ['ジジイ伝', '宇宙ラリー', '焼肉物語', '侍テニス'], zukan: ['恐竜', '昆虫', '深海魚', '宇宙']
+  };
+  const BOOK_T = 15, DICT_T = 26;
+  const THICK = { cook: '料理大事典', travel: '世界地図帳', manga: '漫画全集', zukan: '動物大図鑑' };
+  const darkC = c => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v * .55); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  const bookC = b => b.kind === 'dict' ? darkC(G[b.g].c) : G[b.g].c;
+  const ceilY = () => 118, baseY = () => H - 108;
+  const PX = 258, CX = 150, CY = () => H * .47;   // 山の位置と、仕分ける本の位置
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  let st = { mode: 'title' }, best = 0, lt = 0;
+  try { best = +localStorage.getItem('honya_best') || 0; } catch (e) {}
+
+  function newBook() {
+    const t = st ? st.t || 0 : 0, g = pick(KEYS);
+    const b = { g, title: pick(TITLES[g]), kind: 'normal', w: 118 + Math.random() * 14, tilt: (Math.random() - .5) * .05, hits: 0 };
+    const r = Math.random();
+    if (t > 30 && r < .12) b.kind = 'dict';
+    else if (t > 12 && r < .32) b.kind = 'upside';
+    if (b.kind === 'dict') b.title = THICK[b.g];
+    return b;
+  }
+  const thick = b => b.kind === 'dict' ? DICT_T : BOOK_T;
+  function pileTop() { return baseY() - st.pile.reduce((s, b) => s + thick(b), 0); }
+  // 仕分ける本が空いたら、山のいちばん上を持ってくる
+  function refill() { if (!st.cur && st.pile.length) { st.cur = st.pile.pop(); st.cur.slide = 0; } }
+
+  function start() {window.__siteStart&&__siteStart();
+    st = { mode: 'play', t: 0, pile: [], cur: null, fly: [], drop: [], next: 1.5, score: 0, done: 0, wrong: 0, combo: 0, maxCombo: 0, pop: [], shelves: { cook: 0, travel: 0, manga: 0, zukan: 0, pick: 0, ret: 0 }, shake: 0, hand: 0 };
+    for (let i = 0; i < 3; i++) st.pile.push(newBook());
+    refill();
+    $('ov').hidden = true; lt = performance.now();
+  }
+
+  // 操作
+  let ds = null;
+  cv.addEventListener('pointerdown', e => { if (st.mode === 'play') ds = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  cv.addEventListener('pointerup', e => {
+    if (!ds || st.mode !== 'play') { ds = null; return; }
+    const dx = (e.clientX - ds.x) / sc, dy = (e.clientY - ds.y) / sc, dt = performance.now() - ds.t; ds = null;
+    if (Math.hypot(dx, dy) < 14 && dt < 400) { tap(); return; }
+    if (Math.hypot(dx, dy) < 28) return;
+    flick(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'L' : 'R') : (dy < 0 ? 'U' : 'D'));
+  });
+  cv.addEventListener('pointercancel', () => { ds = null; });
+  addEventListener('keydown', e => {
+    if (st.mode !== 'play') return;
+    const m = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' }[e.key];
+    if (m) { e.preventDefault(); flick(m); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tap(); }
+  });
+
+  const top = () => st.cur;
+  function target(dir) {
+    if (dir === 'L') return { x: 20, y: H * .5 }; if (dir === 'R') return { x: W - 20, y: H * .5 };
+    if (dir === 'U') return { x: 180, y: 76 }; return { x: 180, y: H - 44 };
+  }
+  function good(b, text, gain, to, shelfKey) {
+    st.cur = null;
+    st.combo++; st.maxCombo = Math.max(st.maxCombo, st.combo); st.done++;
+    const g2 = gain + Math.min(10, st.combo - 1) * 15;
+    st.score += g2; st.shelves[shelfKey]++;
+    st.fly.push({ b, x: CX, y: CY(), tx: to.x, ty: to.y, t: 0 });
+    refill();
+    st.pop.push({ x: CX, y: CY() - 80, t: 0, text: st.combo > 2 ? `${text} ${st.combo}連続` : text, c: '#2a7a3a' });
+  }
+  function bad(b, text) {
+    st.combo = 0; st.wrong++;
+    b.hits = 0;
+    st.shake = .35;
+    st.pop.push({ x: CX, y: CY() - 80, t: 0, text, c: '#d0342c' });
+    dropBook(true);   // 罰として1冊追加
+  }
+  function flick(dir) {
+    const b = top(); if (!b || b.slide < 1) return;
+    if (b.kind === 'upside') { bad(b, '逆さまのままだよ！'); return; }
+    if (G[b.g].dir !== dir) { bad(b, `そこは${dirName(dir)}の棚！`); return; }
+    if (b.kind === 'dict' && b.hits < 1) { b.hits++; b.nudge = { dir, t: 0 }; st.pop.push({ x: CX, y: CY() - 80, t: 0, text: 'おもい…もう1回！', c: '#7a5a20' }); return; }
+    good(b, 'OK！', b.kind === 'dict' ? 250 : 100, target(dir), b.g);
+  }
+  function dirName(d) { return G[KEYS.find(k => G[k].dir === d)].n; }
+  function tap() {
+    const b = top(); if (!b || b.slide < 1) return;
+    if (b.kind === 'upside') { b.kind = 'normal'; b.flip = .3; st.pop.push({ x: CX, y: CY() - 80, t: 0, text: 'くるっ', c: '#555' }); return; }
+    b.wob = .25;
+  }
+
+  // 店長が本を積む
+  function dropBook(penalty) {
+    const b = newBook(); b.falling = 0; b.penalty = penalty;
+    st.pile.push(b); st.hand = .4;
+    refill();
+  }
+
+  function over(why) { if (st.mode !== 'play') return; st.mode = 'over'; st.why = why; setTimeout(end, 1300); }
+  function end() {window.__siteOver&&__siteOver();
+    st.mode = 'end';
+    const nb = st.score > best;
+    if (nb) { best = st.score; try { localStorage.setItem('honya_best', best); } catch (e) {} }
+    const title = st.done >= 150 ? '伝説の書店員' : st.done >= 100 ? 'カリスマ書店員' : st.done >= 60 ? '頼れる店員' : st.done >= 30 ? 'ふつうの店員' : st.done >= 10 ? '新人バイト' : '立ち読み客';
+    $('ov').innerHTML = `<div class="box"><h2>閉店！</h2><div class="sub">${st.why}</div>
+      <div class="big">${st.score.toLocaleString()}</div><div class="rank">${title}${nb ? '　ベスト更新！' : ''}</div>
+      <div class="stats"><div>片付けた本<b>${st.done}冊</b></div><div>最大連続<b>${st.maxCombo}</b></div>
+      <div>営業時間<b>${Math.floor(st.t)}秒</b></div><div>ベスト<b>${best.toLocaleString()}</b></div></div>
+      <button class="go" id="again">もう一回品出し</button></div>`;
+    $('ov').hidden = false;
+    $('again').onclick = start;
+  }
+
+  function update(dt) {
+    st.t += dt;
+    st.next -= dt;
+    if (st.next <= 0) { dropBook(false); st.next = Math.max(.35, 1.7 - st.t * .026) * (.8 + Math.random() * .4); }
+    // 20秒ごとに店長がペースアップ
+    if (Math.floor(st.t / 20) > Math.floor((st.t - dt) / 20)) st.pop.push({ x: 180, y: 160, t: 0, text: '店長がペースを上げた！', c: '#7a4a1a' });
+    if (st.cur) { const b = st.cur; if (b.slide < 1) b.slide = Math.min(1, b.slide + dt * 6); if (b.wob) b.wob = Math.max(0, b.wob - dt); if (b.flip) b.flip = Math.max(0, b.flip - dt); if (b.nudge) { b.nudge.t += dt; if (b.nudge.t > .3) b.nudge = null; } }
+    for (const b of st.pile) { if (b.falling != null) { b.falling += dt * 4; if (b.falling >= 1) b.falling = null; } if (b.wob) b.wob = Math.max(0, b.wob - dt); if (b.flip) b.flip = Math.max(0, b.flip - dt); if (b.nudge) { b.nudge.t += dt; if (b.nudge.t > .3) b.nudge = null; } }
+    for (const f of st.fly) f.t += dt;
+    st.fly = st.fly.filter(f => f.t < .35);
+    for (const p of st.pop) p.t += dt;
+    st.pop = st.pop.filter(p => p.t < 1);
+    st.shake = Math.max(0, st.shake - dt); st.hand = Math.max(0, st.hand - dt);
+    if (pileTop() <= ceilY()) over('本の山が天井に届いてしまった！');
+  }
+
+  // 描画
+  function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+  function mark(g, x, y, s, col) {
+    cx.save(); cx.translate(x, y); cx.scale(s, s); cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 2.4; cx.lineCap = 'round'; cx.lineJoin = 'round';
+    if (g === 'cook') { cx.beginPath(); cx.arc(-2, 0, 8, 0, 6.28); cx.stroke(); cx.beginPath(); cx.moveTo(6, -1); cx.lineTo(15, -1); cx.stroke(); }
+    if (g === 'travel') { cx.beginPath(); cx.moveTo(-12, 2); cx.lineTo(12, -2); cx.moveTo(-2, -9); cx.lineTo(3, 9); cx.moveTo(-11, -4); cx.lineTo(-9, 5); cx.stroke(); }
+    if (g === 'manga') { rr(-11, -8, 22, 13, 6); cx.stroke(); cx.beginPath(); cx.moveTo(-4, 5); cx.lineTo(-8, 10); cx.lineTo(1, 5); cx.stroke(); }
+    if (g === 'zukan') { cx.beginPath(); cx.ellipse(-1, 2, 9, 5, 0, 0, 6.28); cx.stroke(); cx.beginPath(); cx.moveTo(6, -1); cx.lineTo(10, -8); cx.lineTo(13, -8); cx.stroke(); cx.beginPath(); cx.moveTo(-9, 3); cx.lineTo(-14, 7); cx.stroke(); }
+    cx.restore();
+  }
+  function shelf(dir) {
+    cx.save();
+    const wood = '#9a6b3e', back = '#6e4a2a';
+    if (dir === 'U' || dir === 'D') {
+      const y = dir === 'U' ? 50 : H - 86, x = 64, w = W - 128, h = 56;
+      cx.fillStyle = back; rr(x, y, w, h, 6); cx.fill();
+      const g = KEYS.find(k => G[k].dir === dir), n = Math.min(26, st.shelves ? st.shelves[g] : 0);
+      for (let i = 0; i < n; i++) { cx.fillStyle = i % 3 ? G[g].c : shadeC(G[g].c); cx.fillRect(x + 6 + i * 8.6, y + 10 + (i % 4), 7, h - 16 - (i % 4)); }
+      cx.fillStyle = wood; cx.fillRect(x - 4, y + h - 6, w + 8, 8);
+      label(g, x + w / 2, y + h / 2);
+    } else {
+      const x = dir === 'L' ? 0 : W - 56, y = 128, w = 56, h = H - 128 - 118;
+      cx.fillStyle = back; cx.fillRect(x, y, w, h);
+      const g = KEYS.find(k => G[k].dir === dir), n = Math.min(60, st.shelves ? st.shelves[g] : 0);
+      for (let i = 0; i < n; i++) { const row = Math.floor(i / 6), col = i % 6; cx.fillStyle = col % 2 ? G[g].c : shadeC(G[g].c); cx.fillRect(x + 4 + col * 8, y + h - 40 - row * 44, 7, 36); }
+      cx.fillStyle = wood; for (let k = 0; k <= Math.floor(h / 44); k++) cx.fillRect(x, y + h - k * 44 - 4, w, 5);
+      label(g, x + w / 2, y + 16);
+    }
+    cx.restore();
+  }
+  function shadeC(c) { const n = parseInt(c.slice(1), 16); const f = v => Math.round(v * .72); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+  function label(g, x, y) {
+    cx.fillStyle = G[g].c; rr(x - 26, y - 11, 52, 20, 10); cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.stroke();
+    cx.fillStyle = '#fff'; cx.font = '800 11px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center';
+    const arrow = { L: '←', R: '→', U: '↑', D: '↓' }[G[g].dir];
+    cx.fillText(arrow + ' ' + G[g].n, x, y + 4);
+  }
+  function drawRoom() {
+    cx.fillStyle = '#f1e6d2'; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = '#e8dbc2'; for (let y = 0; y < H; y += 24) cx.fillRect(0, y, W, 1);
+    ['U', 'D', 'L', 'R'].forEach(shelf);
+    // 天井ライン
+    cx.strokeStyle = '#d0342c'; cx.setLineDash([8, 6]); cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(64, ceilY()); cx.lineTo(W - 64, ceilY()); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = '#d0342c'; cx.font = '800 9px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'left'; cx.fillText('ここまで積んだら閉店', 66, ceilY() - 4);
+    // レジ台
+    cx.fillStyle = '#b98a58'; rr(PX - 46, baseY(), 92, 12, 3); cx.fill();
+    cx.fillStyle = '#7a5a30'; cx.font = '800 9px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText('レジ台', PX, baseY() + 9); cx.fillStyle = '#7a5a30';
+  }
+  function drawSpine(b, y, sway) {
+    const t = thick(b), w = (b.kind === 'dict' ? 92 : b.w * .7);
+    cx.save(); cx.translate(PX + sway, y + t / 2); cx.rotate(b.tilt + sway * .004);
+    cx.fillStyle = bookC(b); rr(-w / 2, -t / 2, w, t, 2); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.85)'; cx.fillRect(-w / 2 + 4, -t / 2 + 2, w - 12, 2); // ページ
+    cx.restore();
+  }
+  function drawCover(b, x, y, s) {
+    cx.save(); cx.translate(x, y); cx.scale(s, s);
+    if (b.kind === 'upside' || (b.flip && b.flip > .15)) cx.rotate(Math.PI);
+    const w = 86, h = 110, col = bookC(b);
+    cx.fillStyle = shadeC(col); rr(-w / 2 + 4, -h / 2 + 4, w, h, 6); cx.fill(); cx.shadowBlur = 0;
+    cx.fillStyle = col; rr(-w / 2, -h / 2, w, h, 6); cx.fill();
+    cx.fillStyle = 'rgba(0,0,0,.18)'; cx.fillRect(-w / 2, -h / 2, 8, h);
+    cx.fillStyle = '#fff'; rr(-w / 2 + 14, -h / 2 + 14, w - 24, 50, 6); cx.fill();
+    mark(b.g, 4, -h / 2 + 39, 1.4, col);
+    cx.fillStyle = '#fff'; cx.font = '800 12px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center';
+    cx.fillText(b.title, 4, h / 2 - 26, w - 16);
+    cx.font = '800 9px "M PLUS Rounded 1c",sans-serif'; cx.fillText(G[b.g].n + (b.kind === 'dict' ? '・分厚い' : ''), 4, h / 2 - 12);
+    if (b.kind === 'dict') { cx.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 4; i++) cx.fillRect(w / 2 - 6, -h / 2 + 6 + i * 26, 4, 14); }
+    cx.restore();
+  }
+  function hud() {
+    cx.fillStyle = 'rgba(42,30,20,.94)'; cx.fillRect(0, 0, W, 44);
+    cx.textAlign = 'left'; cx.fillStyle = '#ffd23c'; cx.font = '400 22px "Dela Gothic One",sans-serif'; cx.fillText(st.score.toLocaleString(), 12, 34);
+    cx.fillStyle = '#e8d8c0'; cx.font = '800 9px "M PLUS Rounded 1c",sans-serif'; cx.fillText('スコア', 12, 12);
+    cx.textAlign = 'right'; cx.fillText('片付けた本', W - 12, 12);
+    cx.fillStyle = '#fff'; cx.font = '400 22px "Dela Gothic One",sans-serif'; cx.fillText(st.done + '冊', W - 12, 34);
+    // 山の高さ
+    const r = Math.min(1, (baseY() - pileTop()) / (baseY() - ceilY()));
+    cx.fillStyle = 'rgba(255,255,255,.2)'; rr(130, 20, 100, 12, 6); cx.fill();
+    cx.fillStyle = r > .75 ? '#e04a3a' : r > .5 ? '#ffd23c' : '#7bd36a'; rr(130, 20, 100 * r, 12, 6); cx.fill();
+    cx.fillStyle = '#e8d8c0'; cx.font = '800 9px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillText('本の山', 180, 12);
+  }
+  function drawManager() {
+    // 右上から腕を伸ばして本を置く店長
+    const k = st.hand > 0 ? Math.sin(st.hand / .4 * Math.PI) : 0;
+    const x = W - 66 - k * 60, y = 92 + k * 40;
+    cx.save(); cx.translate(x, y);
+    cx.strokeStyle = '#2a3a6a'; cx.lineWidth = 8; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(40, -10); cx.lineTo(0, 0); cx.stroke();
+    cx.fillStyle = '#f2c59c'; cx.beginPath(); cx.arc(-4, 0, 6, 0, 6.28); cx.fill();
+    cx.restore();
+    // 本人（右上の棚の横からのぞく）
+    cx.save(); cx.translate(W - 30, 78);
+    cx.fillStyle = '#2a3a6a'; rr(-16, 8, 32, 24, 10); cx.fill();
+    cx.fillStyle = '#f2c59c'; cx.beginPath(); cx.arc(0, -4, 13, 0, 6.28); cx.fill();
+    cx.fillStyle = '#5a4030'; cx.beginPath(); cx.arc(0, -10, 13, Math.PI, 0); cx.fill();
+    cx.fillStyle = '#2a1e14'; cx.beginPath(); cx.arc(-5, -3, 1.6, 0, 6.28); cx.arc(5, -3, 1.6, 0, 6.28); cx.fill();
+    cx.fillStyle = '#5a4030'; cx.beginPath(); cx.ellipse(-4, 4, 5, 2, -.2, 0, 6.28); cx.ellipse(4, 4, 5, 2, .2, 0, 6.28); cx.fill(); // ひげ
+    cx.fillStyle = '#fff'; cx.font = '800 8px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillText('店長', 0, 24);
+    cx.restore();
+  }
+  function draw() {
+    cx.save();
+    if (st.shake > 0) cx.translate((Math.random() - .5) * 8 * st.shake * 3, 0);
+    drawRoom();
+    if (st.mode === 'title') { drawCover({ g: 'manga', title: 'ジジイ伝', kind: 'normal' }, 180, H * .45, 1.1); cx.restore(); return; }
+    // 山（下から）
+    let y = baseY();
+    const n = st.pile.length, height = baseY() - pileTop(), swayAmp = Math.max(0, (height - 120) / 300) * 4;
+    st.pile.forEach((b, i) => {
+      y -= thick(b);
+      const sway = Math.sin(st.t * 3 + i * .3) * swayAmp * (i / Math.max(1, n));
+      drawSpine(b, b.falling != null ? y - (1 - b.falling) * 120 : y, sway);
+    });
+    // 仕分ける本（真ん中の作業スペース）
+    cx.fillStyle = 'rgba(120,90,50,.12)'; rr(CX - 58, CY() - 72, 116, 144, 14); cx.fill();
+    cx.strokeStyle = 'rgba(120,90,50,.35)'; cx.setLineDash([5, 5]); cx.lineWidth = 2; rr(CX - 58, CY() - 72, 116, 144, 14); cx.stroke(); cx.setLineDash([]);
+    const b = top();
+    if (b) {
+      const k = b.slide == null ? 1 : 1 - Math.pow(1 - b.slide, 3);
+      let px = PX + (CX - PX) * k, py = (pileTop() - 40) + (CY() - (pileTop() - 40)) * k;
+      if (b.nudge) { const d = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1] }[b.nudge.dir], q = Math.sin(b.nudge.t / .3 * Math.PI) * 16; px += d[0] * q; py += d[1] * q; }
+      if (b.wob) px += Math.sin(b.wob * 60) * 4;
+      drawCover(b, px, py, .7 + .3 * k);
+    } else {
+      cx.fillStyle = 'rgba(120,90,50,.5)'; cx.font = '800 12px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillText('本待ち…', CX, CY() + 4);
+    }
+    for (const f of st.fly) { const k = Math.min(1, f.t / .3); drawCover(f.b.kind === 'upside' ? { ...f.b, kind: 'normal' } : f.b, f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, 1 - k * .6); }
+    drawManager();
+    for (const p of st.pop) { cx.globalAlpha = 1 - p.t; cx.fillStyle = p.c; cx.font = '800 15px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.strokeText(p.text, p.x, p.y - p.t * 20); cx.fillText(p.text, p.x, p.y - p.t * 20); cx.globalAlpha = 1; }
+    hud();
+    if (st.mode === 'over') {
+      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, W, H);
+      cx.fillStyle = '#ffd23c'; cx.strokeStyle = '#2a1e14'; cx.lineWidth = 6; cx.font = '400 34px "Dela Gothic One",sans-serif'; cx.textAlign = 'center';
+      cx.strokeText('ドサーッ！', 180, H * .45); cx.fillText('ドサーッ！', 180, H * .45);
+    }
+    cx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, (now - lt) / 1000); lt = now;
+    if (st.mode === 'play') update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  $('go').addEventListener('click', start);
+  requestAnimationFrame(t => { lt = t; loop(t); });
+window.__siteScore=()=>{try{return st.score}catch(e){return 0}};
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="honya" data-retry="#again" data-delay="60" data-pause="bottom:24px;left:10px"></script>
+</body>
+</html>
