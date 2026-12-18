@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>千本ノックばあちゃん ｜ ミニゲーム保管庫</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="description" content="縁側に攻め上がってくる敵チームの選手を、おばあちゃんのノックで迎え撃て。同じ色を3つつなげて場外へかっ飛ばす、スピードパズル×野球。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1a12;--paper:#fff8ee;--yel:#ffd23c;--red:#c8324a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#2c3a2a;color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(30,30,20,.66);padding:16px}
+.ov[hidden]{display:none}
+.box{width:min(92%,350px);background:var(--paper);color:var(--ink);border-radius:20px;padding:20px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.45);max-height:94%;overflow:auto}
+.box h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:34px;line-height:1.15;color:var(--red)}
+.box .sub{font-size:13px;color:#7a6a58;margin:4px 0 8px}
+.box h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:28px;line-height:1.15;color:var(--red)}
+.box p{font-weight:500;font-size:13px;line-height:1.65;margin:6px 0}
+.box .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:46px;line-height:1.1;margin-top:4px}
+.how{text-align:left;background:#f3e5cf;border-radius:12px;padding:8px 12px;margin:8px 0}
+.how div{font-size:12px;line-height:1.7;font-weight:500}
+.how b{display:inline-block;min-width:6.5em}
+.rank{font-size:15px;color:#7a6a58}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.stats div{background:#f3e5cf;border-radius:10px;padding:6px 4px;font-size:12px;color:#7a6a58}
+.stats b{display:block;font-size:20px;color:var(--ink)}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px 0;margin-top:10px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;
+  background:var(--yel);color:#3a2a00;box-shadow:0 4px 0 #c99a00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a00}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6426824901351916"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="ov" id="ov">
+    <div class="box">
+      <h1>千本ノック<br>ばあちゃん</h1>
+      <div class="sub">縁側を守れ</div>
+      <p>敵チームの選手が、庭の下から縁側めがけて攻め上がってくる！<br>おばあちゃんのノックで球を打ちこんで、<b>同じ色を3つ以上つなげる</b>と、選手ごと場外へかっ飛ばせる。<br>選手が縁側まで届いたら負け。</p>
+      <div class="how">
+        <div><b>列をタップ</b>その列に球を打ちこむ</div>
+        <div><b>つぎの球</b>色は次々に変わる。下で確認</div>
+        <div><b>打ち返す</b>気合が満タンのとき、各列の一番上をまとめてかっ飛ばす</div>
+      </div>
+      <p style="font-size:11px;color:#7a6a58">PC：← → でねらう列を選ぶ／スペースで打つ／Z 打ち返す</p>
+      <button class="go" id="go">プレイボール</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W = 360, H = 640, sc = 1, dpr = 1;
+  function fit() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    sc = r.width / W; H = r.height / sc;
+    cx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+    layout();
+  }
+
+  // 盤面：上が縁側、下から選手がせり上がってくる
+  const COLS = 7, ROWS = 12;
+  let CELL = 40, BX = 20, BY = 150, BAR = 600;
+  function layout() {
+    const top = 52 + 104;   // HUD＋縁側
+    CELL = Math.floor(Math.min((W - 24) / COLS, (H - top - 74) / ROWS));
+    BX = Math.round((W - COLS * CELL) / 2); BY = top;
+    BAR = BY + ROWS * CELL + 10;
+  }
+  addEventListener('resize', fit);
+
+  const COLORS = { r: '#e2483c', b: '#2f6fd6', y: '#f2b705', g: '#2eae63' };
+  const LETTER = { r: 'R', b: 'B', y: 'Y', g: 'G' };
+  const RUNS = ['', 'ソロホームラン！', 'ツーランホームラン！', 'スリーランホームラン！', '満塁ホームラン！！'];
+
+  let st = { mode: 'title' }, best = 0, lt = 0;
+  try { best = +localStorage.getItem('knock_best') || 0; } catch (e) {}
+
+  const palette = () => st.inning >= 3 ? ['r', 'b', 'y', 'g'] : ['r', 'b', 'y'];
+  const rc = () => { const p = palette(); return p[Math.floor(Math.random() * p.length)]; };
+  function enemyRow() { return Array.from({ length: COLS }, () => ({ c: rc(), e: true })); }
+  function start() {window.__siteStart&&__siteStart();
+    st = { mode: 'play', t: 0, inning: 1, innT: 0, score: 0, kills: 0, grand: 0, ki: 0, maxChain: 0, shots: 0,
+           board: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+           queue: [], col: 3, bx: 0, rise: 0, incoming: null, phase: 'aim', pt: 0, chain: 0, shot: null, flash: [],
+           fly: [], pop: [], swing: 0, banner: null, shake: 0, warn: 0 };
+    st.queue = [rc(), rc(), rc()];
+    for (let i = 0; i < 4; i++) { st.board.shift(); st.board.push(enemyRow()); }
+    st.incoming = enemyRow();
+    st.bx = colX(st.col);
+    banner('1回表', '敵チームが攻めてきた！');
+    $('ov').hidden = true; lt = performance.now();
+  }
+  const colX = c => BX + c * CELL + CELL / 2;
+  function riseTime() { return Math.max(1.5, 5.2 * Math.pow(.87, st.inning - 1)); }
+  function landRow(c) { let y = 0; while (y < ROWS && !st.board[y][c]) y++; return y - 1; }
+
+  function shoot(c) {
+    if (st.mode !== 'play' || st.phase !== 'aim') return;
+    st.col = c;
+    const y = landRow(c);
+    if (y < 0) { st.shake = .4; st.pop.push({ txt: 'もう入らない！', sub: '', t: .3, big: false }); return; }
+    const color = st.queue.shift(); st.queue.push(rc());
+    st.shot = { c, color, t: 0, y };
+    st.phase = 'shot'; st.swing = 1; st.shots++;
+  }
+  function cellXY(x, y) { return [BX + x * CELL + CELL / 2, BY + (y - st.rise) * CELL + CELL / 2]; }
+  function flyCell(x, y, b) {
+    const [px, py] = cellXY(x, y), dir = px < W / 2 ? -1 : 1;
+    st.fly.push({ x: px, y: py, vx: dir * (120 + Math.random() * 200), vy: -420 - Math.random() * 260, r: Math.random() * 6, vr: (Math.random() - .5) * 14, t: 0, b });
+  }
+  // 球をふくむ、同じ色が3つ以上つながったかたまりを探す
+  function findGroups() {
+    const seen = new Set(), hit = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const b = st.board[y][x]; if (!b || seen.has(y * COLS + x)) continue;
+      const g = [], stack = [[x, y]]; seen.add(y * COLS + x);
+      while (stack.length) {
+        const [cx0, cy0] = stack.pop(); g.push([cx0, cy0]);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx0 + dx, ny = cy0 + dy;
+          if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || seen.has(ny * COLS + nx)) continue;
+          const o = st.board[ny][nx]; if (!o || o.c !== b.c) continue;
+          seen.add(ny * COLS + nx); stack.push([nx, ny]);
+        }
+      }
+      if (g.length >= 3 && g.some(([gx, gy]) => !st.board[gy][gx].e)) hit.push(...g);
+    }
+    return hit;
+  }
+  function resolve() {
+    const hit = findGroups();
+    if (!hit.length) { st.chain = 0; st.phase = 'aim'; return; }
+    st.chain++; st.maxChain = Math.max(st.maxChain, st.chain);
+    st.flash = hit; st.phase = 'clear'; st.pt = 0;
+  }
+  function doClear() {
+    let k = 0;
+    for (const [x, y] of st.flash) { const b = st.board[y][x]; if (!b) continue; if (b.e) k++; flyCell(x, y, b); st.board[y][x] = null; }
+    const n = st.flash.length; st.flash = [];
+    st.kills += k; if (k >= 4) st.grand++;
+    const mul = Math.pow(2, st.chain - 1);
+    const gain = Math.round((k * 100 * (1 + Math.max(0, n - 3) * .25) + (n - k) * 10) * mul * (1 + (st.inning - 1) * .2));
+    st.score += gain;
+    st.ki = Math.min(100, st.ki + k * 9);
+    st.shake = Math.min(1, .2 + k * .12 + (st.chain - 1) * .2);
+    const txt = k ? RUNS[Math.min(4, k)] : 'ファウル！';
+    st.pop.push({ txt: st.chain > 1 ? `${st.chain}連鎖 ${txt}` : txt, sub: '+' + gain.toLocaleString(), t: 0, big: k >= 4 || st.chain > 1 });
+    st.phase = 'fall'; st.pt = 0;
+  }
+  // 空いたすき間は下につめる（選手も球も落ちる）
+  function fallStep() {
+    let moved = false;
+    for (let y = ROWS - 2; y >= 0; y--) for (let x = 0; x < COLS; x++) {
+      if (st.board[y][x] && !st.board[y + 1][x]) { st.board[y + 1][x] = st.board[y][x]; st.board[y][x] = null; moved = true; }
+    }
+    return moved;
+  }
+  function riseUp() {
+    // 一番上の段に選手がいるのにせり上がったら、縁側に届いて負け
+    if (st.board[0].some(Boolean)) { over(); return; }
+    st.board.shift(); st.board.push(st.incoming); st.incoming = enemyRow();
+  }
+  function hitBack() {
+    if (st.mode !== 'play' || st.ki < 100 || st.phase !== 'aim') return;
+    st.ki = 0; let k = 0;
+    for (let x = 0; x < COLS; x++) {
+      const y = landRow(x) + 1; if (y >= ROWS) continue;
+      const b = st.board[y][x]; if (b.e) k++; flyCell(x, y, b); st.board[y][x] = null;
+    }
+    st.kills += k;
+    st.score += 300 + k * 50; st.swing = 1; st.shake = .7;
+    st.pop.push({ txt: 'ババア打ち返し！', sub: '+' + (300 + k * 50), t: 0, big: true });
+    st.rise = Math.max(0, st.rise - .5);
+  }
+  function banner(a, b) { st.banner = { a, b, t: 0 }; }
+
+  // 操作
+  const toLocal = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / sc, (e.clientY - r.top) / sc]; };
+  const btn = () => ({ x: W - 118, y: BAR + 4, w: 106, h: 46 });
+  cv.addEventListener('pointerdown', e => {
+    if (st.mode !== 'play') return;
+    e.preventDefault();
+    const [x, y] = toLocal(e), b = btn();
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { hitBack(); return; }
+    if (y < 52 || y > BAR - 4) return;
+    const c = Math.floor((x - BX) / CELL);
+    if (c >= 0 && c < COLS) shoot(c);
+  });
+  addEventListener('keydown', e => {
+    if (st.mode !== 'play') return;
+    const k = e.key;
+    if (k === 'ArrowLeft') { e.preventDefault(); st.col = Math.max(0, st.col - 1); }
+    else if (k === 'ArrowRight') { e.preventDefault(); st.col = Math.min(COLS - 1, st.col + 1); }
+    else if (k === ' ' || k === 'ArrowDown') { e.preventDefault(); if (!e.repeat) shoot(st.col); }
+    else if (k === 'z' || k === 'Z') { if (!e.repeat) hitBack(); }
+    else if (k >= '1' && k <= String(COLS)) shoot(+k - 1);
+  });
+
+  function update(dt) {
+    st.t += dt; st.pt += dt; st.innT += dt;
+    if (st.innT >= 30) {
+      st.innT = 0; st.inning++;
+      banner(st.inning > 9 ? `延長${st.inning}回` : `${st.inning}回表`, st.inning === 3 ? '緑のチームも攻めてきた！' : '攻めが速くなった！');
+    }
+    // せり上がり（打った球の処理中は止まる）
+    if (st.phase === 'aim' || st.phase === 'shot') {
+      st.rise += dt / riseTime();
+      if (st.rise >= 1) { st.rise -= 1; riseUp(); if (st.mode !== 'play') return; if (st.shot) st.shot.y = Math.max(-1, st.shot.y - 1); }
+    }
+    if (st.phase === 'shot') {
+      const s = st.shot; s.t += dt;
+      if (s.t >= .14) {
+        const y = landRow(s.c);
+        if (y < 0) { st.shot = null; st.phase = 'aim'; }
+        else { st.board[y][s.c] = { c: s.color }; st.shot = null; st.chain = 0; resolve(); }
+      }
+    } else if (st.phase === 'clear') {
+      if (st.pt > .24) doClear();
+    } else if (st.phase === 'fall') {
+      if (st.pt > .05) { st.pt = 0; if (!fallStep()) resolve(); }
+    }
+    st.bx += (colX(st.col) - st.bx) * Math.min(1, dt * 22);
+    st.warn = st.board[1].some(Boolean) || st.board[0].some(Boolean) ? st.warn + dt : 0;
+    for (const f of st.fly) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 700 * dt; f.r += f.vr * dt; }
+    st.fly = st.fly.filter(f => f.t < 1.4);
+    for (const p of st.pop) p.t += dt;
+    st.pop = st.pop.filter(p => p.t < 1.4);
+    st.swing = Math.max(0, st.swing - dt * 4);
+    st.shake = Math.max(0, st.shake - dt * 2);
+    if (st.banner) { st.banner.t += dt; if (st.banner.t > 2.2) st.banner = null; }
+  }
+
+  function over() {
+    if (st.mode !== 'play') return;
+    st.mode = 'over'; st.shot = null;
+    setTimeout(end, 1500);
+  }
+  function end() {window.__siteOver&&__siteOver();
+    st.mode = 'end';
+    const nb = st.score > best;
+    if (nb) { best = st.score; try { localStorage.setItem('knock_best', best); } catch (e) {} }
+    const n = st.kills;
+    const title = n >= 300 ? '伝説の4番ババア' : n >= 200 ? '完投ババア' : n >= 120 ? 'クリーンナップババア' : n >= 60 ? 'スタメン定着' : n >= 20 ? '代打ババア' : 'ベンチを温めた';
+    $('ov').innerHTML = `<div class="box"><h2>試合終了…</h2><div class="sub">敵チームに縁側を占領された</div>
+      <div class="big">${st.score.toLocaleString()}</div><div class="rank">${title}${nb ? '　ベスト更新！' : ''}</div>
+      <div class="stats"><div>追い出した選手<b>${st.kills}人</b></div><div>最大連鎖<b>${st.maxChain}連鎖</b></div>
+      <div>到達イニング<b>${st.inning > 9 ? '延長' : ''}${st.inning}回</b></div><div>ベスト<b>${best.toLocaleString()}</b></div></div>
+      <button class="go" id="again">もう一試合</button></div>`;
+    $('ov').hidden = false;
+    $('again').onclick = start;
+  }
+
+  // ---- 描画 ----
+  function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+  function shade(hex, m) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * m))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+  function piece(x, y, s, c, alpha) {
+    // 打ちこんだ球（色つきの台に野球ボール）
+    cx.globalAlpha = alpha == null ? 1 : alpha;
+    const col = COLORS[c];
+    rr(x + 1, y + 1, s - 2, s - 2, s * .26); cx.fillStyle = col; cx.fill();
+    cx.fillStyle = shade(col, .78); rr(x + 1, y + s * .62, s - 2, s * .38 - 1, s * .22); cx.fill();
+    const r = s * .33, ox = x + s / 2, oy = y + s / 2;
+    cx.fillStyle = '#fffdf6'; cx.beginPath(); cx.arc(ox, oy, r, 0, 6.28); cx.fill();
+    cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.lineWidth = 1; cx.stroke();
+    cx.strokeStyle = '#d0342c'; cx.lineWidth = Math.max(1, s * .045);
+    cx.beginPath(); cx.arc(ox - r * 1.25, oy, r * .85, -.7, .7); cx.stroke();
+    cx.beginPath(); cx.arc(ox + r * 1.25, oy, r * .85, Math.PI - .7, Math.PI + .7); cx.stroke();
+    cx.globalAlpha = 1;
+  }
+  function enemy(x, y, s, c, t, alpha) {
+    // 攻めてくる敵チームの選手（チームカラーの帽子）
+    const A = alpha == null ? 1 : alpha;
+    cx.globalAlpha = A;
+    const col = COLORS[c], ox = x + s / 2, bob = Math.sin(t * 5 + x * .3 + y * .2) * s * .04, oy = y + s * .56 + bob;
+    cx.fillStyle = col; cx.globalAlpha = A * .45; rr(x + 2, y + 2, s - 4, s - 4, s * .28); cx.fill(); cx.globalAlpha = A;
+    cx.strokeStyle = col; cx.lineWidth = 2; rr(x + 2, y + 2, s - 4, s - 4, s * .28); cx.stroke();
+    cx.fillStyle = '#f0c8a0'; cx.beginPath(); cx.arc(ox, oy, s * .36, 0, 6.28); cx.fill();
+    cx.strokeStyle = 'rgba(0,0,0,.25)'; cx.lineWidth = 1; cx.stroke();
+    cx.fillStyle = col; cx.beginPath(); cx.arc(ox, oy - s * .06, s * .38, Math.PI, 0); cx.fill();
+    cx.fillRect(ox - s * .02, oy - s * .1, s * .45, s * .09);
+    cx.fillStyle = '#fff'; cx.font = `800 ${Math.round(s * .2)}px "M PLUS Rounded 1c",sans-serif`; cx.textAlign = 'center';
+    cx.fillText(LETTER[c], ox, oy - s * .14);
+    cx.strokeStyle = '#2a1a12'; cx.lineWidth = Math.max(1.2, s * .05); cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(ox - s * .2, oy + s * .02); cx.lineTo(ox - s * .07, oy + s * .07); cx.moveTo(ox + s * .2, oy + s * .02); cx.lineTo(ox + s * .07, oy + s * .07); cx.stroke();
+    cx.fillStyle = '#2a1a12'; cx.beginPath(); cx.arc(ox - s * .11, oy + s * .12, s * .035, 0, 6.28); cx.arc(ox + s * .11, oy + s * .12, s * .035, 0, 6.28); cx.fill();
+    cx.beginPath(); cx.moveTo(ox - s * .08, oy + s * .24); cx.lineTo(ox + s * .08, oy + s * .22); cx.stroke();
+    cx.lineCap = 'butt'; cx.globalAlpha = 1;
+  }
+  function cellDraw(x, y, s, b, alpha) { if (b.e) enemy(x, y, s, b.c, st.t || 0, alpha); else piece(x, y, s, b.c, alpha); }
+
+  function drawBg() {
+    // 縁側と家
+    cx.fillStyle = '#efe4cc'; cx.fillRect(0, 52, W, 70);
+    cx.strokeStyle = '#b8a27a'; cx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { cx.strokeRect(-10 + i * 54, 56, 50, 62); cx.beginPath(); cx.moveTo(15 + i * 54, 56); cx.lineTo(15 + i * 54, 118); cx.moveTo(-10 + i * 54, 87); cx.lineTo(40 + i * 54, 87); cx.stroke(); }
+    cx.fillStyle = '#a8703e'; cx.fillRect(0, 118, W, 22);
+    cx.fillStyle = '#8a5a2e'; for (let i = 0; i < 12; i++) cx.fillRect(i * 34, 118, 2, 22);
+    cx.fillStyle = '#6a4220'; cx.fillRect(0, 140, W, 8);
+    // 庭
+    const g = cx.createLinearGradient(0, BY, 0, H);
+    g.addColorStop(0, '#6aa84f'); g.addColorStop(1, '#3f7a33');
+    cx.fillStyle = g; cx.fillRect(0, 148, W, H - 148);
+    for (let y = 0; y < ROWS + 1; y++) for (let x = 0; x < COLS; x++) {
+      const yy = BY + (y - (st.rise || 0)) * CELL;
+      cx.fillStyle = (x + y) % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)'; cx.fillRect(BX + x * CELL, yy, CELL, CELL);
+    }
+    // 守りのライン（ここを越えたら負け）
+    cx.strokeStyle = st.warn > 0 && Math.floor(st.warn * 6) % 2 ? '#ff3a3a' : 'rgba(255,255,255,.7)'; cx.lineWidth = 3; cx.setLineDash([8, 6]);
+    cx.beginPath(); cx.moveTo(BX, BY); cx.lineTo(BX + COLS * CELL, BY); cx.stroke(); cx.setLineDash([]);
+  }
+  function drawBaba() {
+    const x = st.bx || W / 2, y = 136, s = st.swing;
+    cx.save(); cx.translate(x, y);
+    cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.ellipse(0, 0, 20, 5, 0, 0, 6.28); cx.fill();
+    cx.fillStyle = '#5a3a6a'; cx.fillRect(-9, -14, 7, 14); cx.fillRect(3, -14, 7, 14);
+    cx.fillStyle = '#2a1a12'; cx.fillRect(-11, -3, 10, 4); cx.fillRect(2, -3, 10, 4);
+    cx.fillStyle = '#7a4a9a'; rr(-15, -52, 30, 40, 9); cx.fill();
+    cx.fillStyle = '#fbf8f0'; rr(-11, -48, 22, 36, 6); cx.fill();
+    cx.fillStyle = '#f2d0b0'; cx.beginPath(); cx.arc(0, -64, 12, 0, 6.28); cx.fill();
+    cx.fillStyle = '#cfcfd6'; cx.beginPath(); cx.arc(0, -68, 12, Math.PI * .95, Math.PI * 2.05); cx.fill();
+    cx.beginPath(); cx.arc(0, -80, 6, 0, 6.28); cx.fill();
+    cx.strokeStyle = '#2a1a12'; cx.lineWidth = 1.4;
+    cx.beginPath(); cx.arc(-5, -63, 3.2, 0, 6.28); cx.stroke(); cx.beginPath(); cx.arc(5, -63, 3.2, 0, 6.28); cx.stroke();
+    cx.beginPath(); cx.moveTo(-1.8, -63); cx.lineTo(1.8, -63); cx.stroke();
+    cx.beginPath(); if (s > .2) cx.arc(0, -56, 3, 0, Math.PI); else { cx.moveTo(-3, -56); cx.lineTo(3, -56); } cx.stroke();
+    // 持っている球
+    if (st.mode === 'play' && st.queue && st.phase === 'aim') piece(-30, -48, 18, st.queue[0]);
+    // バット：構え（上）→ 打ちおろし（下）
+    const ang = s > 0 ? -2.6 + (1 - s) * 2.4 : -2.6;
+    cx.save(); cx.translate(8, -36); cx.rotate(-ang);
+    cx.fillStyle = '#f2d0b0'; cx.beginPath(); cx.arc(0, 0, 5, 0, 6.28); cx.fill();
+    cx.fillStyle = '#c8955a'; cx.beginPath(); cx.moveTo(-2, 2); cx.lineTo(2, 2); cx.lineTo(5, 44); cx.lineTo(-5, 44); cx.closePath(); cx.fill();
+    cx.fillStyle = '#2a1a12'; cx.fillRect(-2.5, 2, 5, 5);
+    cx.restore();
+    cx.restore();
+  }
+  function drawBoard() {
+    cx.save(); cx.beginPath(); cx.rect(BX - 2, BY, COLS * CELL + 4, ROWS * CELL); cx.clip();
+    const off = st.rise * CELL;
+    const fl = st.phase === 'clear' ? new Set(st.flash.map(([x, y]) => y * COLS + x)) : null;
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const b = st.board[y][x]; if (!b) continue;
+      const blink = fl && fl.has(y * COLS + x);
+      cellDraw(BX + x * CELL, BY + y * CELL - off, CELL, b, blink && Math.floor(st.pt * 20) % 2 ? .3 : 1);
+    }
+    // せり上がってくる次の列（少し暗く）
+    if (st.incoming) for (let x = 0; x < COLS; x++) cellDraw(BX + x * CELL, BY + ROWS * CELL - off, CELL, st.incoming[x], .5);
+    // ねらっている列
+    if (st.phase === 'aim' && st.mode === 'play') {
+      const y = landRow(st.col);
+      cx.fillStyle = 'rgba(255,255,255,.12)'; cx.fillRect(BX + st.col * CELL, BY, CELL, Math.max(0, y + 1) * CELL - off);
+      if (y >= 0) { cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 2; rr(BX + st.col * CELL + 3, BY + y * CELL - off + 3, CELL - 6, CELL - 6, 7); cx.stroke(); }
+    }
+    // 打った球
+    if (st.shot) {
+      const s = st.shot, ty = BY + s.y * CELL - off, k = Math.min(1, s.t / .14), yy = BY - CELL + (ty - BY + CELL) * k;
+      cx.fillStyle = 'rgba(255,255,255,.35)'; cx.fillRect(BX + s.c * CELL + CELL * .35, BY, CELL * .3, Math.max(0, yy - BY));
+      piece(BX + s.c * CELL, yy, CELL, s.color);
+    }
+    cx.restore();
+  }
+  function drawBar() {
+    // つぎの球・気合・打ち返す
+    const y = BAR;
+    cx.fillStyle = 'rgba(255,248,238,.95)'; rr(10, y, W - 136, 50, 12); cx.fill();
+    cx.fillStyle = '#7a6a58'; cx.font = '800 11px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'left'; cx.fillText('つぎ', 18, y + 18);
+    if (st.queue) st.queue.forEach((c, i) => piece(18 + i * 30 + (i ? 6 : 0), y + 22 - (i ? 0 : 2), i ? 22 : 26, c, i ? .8 : 1));
+    cx.fillStyle = '#7a6a58'; cx.fillText('気合', 128, y + 18);
+    const gw = W - 136 - 128 - 6;
+    cx.fillStyle = '#e8dccb'; rr(128, y + 26, gw, 14, 7); cx.fill();
+    const full = st.ki >= 100;
+    cx.fillStyle = full ? (Math.floor(st.t * 6) % 2 ? '#ff5a3c' : '#ffd23c') : '#ef8a1e';
+    if (st.ki > 0) { rr(128, y + 26, Math.max(10, gw * st.ki / 100), 14, 7); cx.fill(); }
+    const b = btn();
+    cx.globalAlpha = full ? 1 : .45;
+    cx.fillStyle = full ? '#a8243a' : '#6a5a5a'; rr(b.x, b.y + 4, b.w, b.h, 14); cx.fill();
+    cx.fillStyle = full ? '#e84a62' : '#8a7a7a'; rr(b.x, b.y, b.w, b.h - 2, 14); cx.fill();
+    cx.fillStyle = '#fff'; cx.font = '800 15px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillText('打ち返す', b.x + b.w / 2, b.y + b.h / 2 + 4);
+    cx.globalAlpha = 1;
+  }
+  function hud() {
+    cx.fillStyle = 'rgba(20,40,20,.92)'; cx.fillRect(0, 0, W, 52);
+    cx.textAlign = 'left'; cx.fillStyle = '#cfe8c0'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif';
+    cx.fillText('スコア', 12, 16); cx.fillText('イニング', 150, 16); cx.fillText('追い出した', 252, 16);
+    cx.fillStyle = '#fff'; cx.font = '400 22px "Dela Gothic One",sans-serif';
+    cx.fillText((st.score || 0).toLocaleString(), 12, 42);
+    cx.fillText((st.inning > 9 ? '延長' : '') + (st.inning || 1) + '回', 150, 42);
+    cx.fillText((st.kills || 0) + '人', 252, 42);
+  }
+  function draw() {
+    const sh = st.shake ? (Math.random() - .5) * st.shake * 8 : 0;
+    cx.save(); cx.translate(sh, 0);
+    if (st.mode === 'title') {
+      st.t = (st.t || 0) + .016; st.rise = 0; st.swing = (st.t % 2) < .25 ? 1 - (st.t % 2) * 4 : 0; st.bx = W / 2;
+      drawBg();
+      const cs = ['r', 'b', 'y', 'b', 'r', 'y', 'r'];
+      for (let y = ROWS - 4; y < ROWS; y++) for (let x = 0; x < COLS; x++) enemy(BX + x * CELL, BY + y * CELL, CELL, cs[(x * 3 + y) % 7], st.t);
+      drawBaba(); cx.restore(); hud(); return;
+    }
+    drawBg(); drawBoard(); drawBaba(); drawBar();
+    for (const f of st.fly) {
+      cx.save(); cx.translate(f.x, f.y); cx.rotate(f.r);
+      cellDraw(-CELL / 2, -CELL / 2, CELL, f.b, Math.max(0, 1 - f.t / 1.4));
+      cx.restore();
+    }
+    cx.restore();
+    if (st.warn > 0 && st.mode === 'play') {
+      cx.globalAlpha = .5 + .5 * Math.sin(st.warn * 10); cx.fillStyle = '#ff3a3a'; cx.font = '400 18px "Dela Gothic One",sans-serif'; cx.textAlign = 'center';
+      cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.strokeText('縁側があぶない！', W / 2, BY + 26); cx.fillText('縁側があぶない！', W / 2, BY + 26); cx.globalAlpha = 1;
+    }
+    for (const p of st.pop) {
+      if (p.t < 0) continue;
+      const a = Math.min(1, p.t * 5, (1.4 - p.t) * 3), y = BY + ROWS * CELL * .38 - p.t * 30;
+      cx.globalAlpha = Math.max(0, a); cx.textAlign = 'center';
+      cx.font = `400 ${p.big ? 25 : 22}px "Dela Gothic One",sans-serif`; cx.lineWidth = 6; cx.strokeStyle = '#2a1a12';
+      cx.strokeText(p.txt, W / 2, y, W - 20); cx.fillStyle = p.big ? '#ff5a3c' : '#ffd23c'; cx.fillText(p.txt, W / 2, y, W - 20);
+      if (p.sub) { cx.font = '800 16px "M PLUS Rounded 1c",sans-serif'; cx.lineWidth = 4; cx.strokeText(p.sub, W / 2, y + 24); cx.fillStyle = '#fff'; cx.fillText(p.sub, W / 2, y + 24); }
+      cx.globalAlpha = 1;
+    }
+    if (st.banner) {
+      const b = st.banner, a = Math.min(1, b.t * 4, (2.2 - b.t) * 3);
+      cx.globalAlpha = Math.max(0, a);
+      const by = BY + ROWS * CELL * .16;
+      cx.fillStyle = '#c8324a'; rr(16, by, W - 32, 70, 14); cx.fill();
+      cx.fillStyle = '#fff'; cx.font = '400 22px "Dela Gothic One",sans-serif'; cx.textAlign = 'center'; cx.fillText(b.a, W / 2, by + 30);
+      cx.fillStyle = '#ffd23c'; cx.font = '800 13px "M PLUS Rounded 1c",sans-serif'; cx.fillText(b.b, W / 2, by + 54, W - 48);
+      cx.globalAlpha = 1;
+    }
+    hud();
+    if (st.mode === 'over') {
+      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, W, H);
+      cx.fillStyle = '#ffd23c'; cx.strokeStyle = '#2a1a12'; cx.lineWidth = 6; cx.font = '400 26px "Dela Gothic One",sans-serif'; cx.textAlign = 'center';
+      cx.strokeText('縁側を占領された〜！', W / 2, H * .42, W - 20); cx.fillText('縁側を占領された〜！', W / 2, H * .42, W - 20);
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, (now - lt) / 1000); lt = now;
+    if (st.mode === 'play') update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  fit();
+  $('go').addEventListener('click', start);
+  requestAnimationFrame(t => { lt = t; loop(t); });
+window.__siteScore=()=>{try{return st.score}catch(e){return 0}};
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="knock" data-retry="#again" data-delay="60" data-pause="top:60px;right:10px"></script>
+</body>
+</html>
