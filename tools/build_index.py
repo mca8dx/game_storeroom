@@ -29,7 +29,7 @@ def fmt(d):
 out = []
 # 更新履歴
 log = cat['changelog'][:5]
-out.append('  <section class="news" aria-label="更新履歴">\n    <h2>更新履歴</h2>\n    <ul>\n' +
+out.append('  <section class="news" aria-label="おしらせ">\n    <h2>おしらせ！</h2>\n    <ul>\n' +
            '\n'.join(f'      <li><time datetime="{c["date"]}">{fmt(c["date"])}</time><span>{e(c["text"])}</span></li>' for c in log) +
            '\n    </ul>\n  </section>')
 out.append('  <section class="shelf pickup" id="pickup" hidden>\n    <h2>ピックアップ</h2>\n    <p class="note">この1時間でよく遊ばれているゲーム</p>\n    <div class="grid" id="pgrid"></div>\n  </section>')
