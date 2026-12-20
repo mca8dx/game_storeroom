@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>暖炉の火番 ｜ ミニゲーム保管庫</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="description" content="雪の夜、暖炉の火を朝まで絶やすな。薪をくべて、ふいごで風を送って、強すぎず弱すぎずの火加減をキープしよう。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1a12;--paper:#fff8ee;--yel:#ffd23c;--red:#c8324a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#1a1210;color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(20,10,5,.62);padding:16px}
+.ov[hidden]{display:none}
+.box{width:min(92%,350px);background:var(--paper);color:var(--ink);border-radius:20px;padding:20px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5);max-height:94%;overflow:auto}
+.box h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:36px;line-height:1.15;color:var(--red)}
+.box .sub{font-size:13px;color:#7a6a58;margin:4px 0 8px}
+.box h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:26px;line-height:1.2;color:var(--red)}
+.box p{font-weight:500;font-size:13px;line-height:1.65;margin:6px 0}
+.box .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:46px;line-height:1.1;margin-top:4px}
+.how{text-align:left;background:#f3e5cf;border-radius:12px;padding:8px 12px;margin:8px 0}
+.how div{font-size:12px;line-height:1.75;font-weight:500}
+.how b{display:inline-block;min-width:7.5em}
+.rank{font-size:15px;color:#7a6a58}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.stats div{background:#f3e5cf;border-radius:10px;padding:6px 4px;font-size:12px;color:#7a6a58}
+.stats b{display:block;font-size:20px;color:var(--ink)}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px 0;margin-top:10px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;
+  background:var(--yel);color:#3a2a00;box-shadow:0 4px 0 #c99a00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a00}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6426824901351916"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="ov" id="ov">
+    <div class="box">
+      <h1>暖炉の火番</h1>
+      <div class="sub">雪の夜、朝まで火を絶やすな</div>
+      <p>家族が眠るあいだ、暖炉の火を守るのはあなた。<br>弱すぎると火が消えて凍える。強すぎると火の粉が飛んでじゅうたんが焦げる。<b>ちょうどいい火加減</b>で朝を迎えよう。</p>
+      <div class="how">
+        <div><b>薪をドラッグ</b>暖炉に入れる</div>
+        <div><b>しめった薪</b>乾燥台に置いて乾かしてから</div>
+        <div><b>ふいご長押し</b>風を送って火を強くする</div>
+        <div><b>火の粉をタップ</b>じゅうたんが焦げる前に消す</div>
+        <div><b>窓が開いたら</b>タップで閉める</div>
+      </div>
+      <button class="go" id="go">火番をはじめる</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W = 360, H = 640, sc = 1, dpr = 1;
+  function fit() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    sc = r.width / W; H = r.height / sc;
+    cx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+  }
+  addEventListener('resize', fit);
+
+  const GAME_T = 120;                 // 21:00 → 6:00
+  const COMFY = [35, 80];             // ちょうどいい火加減
+  const HOT = 88;
+  const KINDS = {
+    paper: { name: '新聞紙', fuel: 10, rate: 10 },   // すぐ燃えてすぐ尽きる
+    log:   { name: '薪', fuel: 24, rate: 6 },
+    thick: { name: '太い薪', fuel: 46, rate: 3.2 },  // ゆっくり長く燃える
+    wet:   { name: 'しめった薪', fuel: 0, rate: 0 },
+  };
+  // 配置
+  const FP = () => ({ x: W / 2 - 78, y: H * .3, w: 156, h: 150 });           // 暖炉の口
+  const PILE = () => ({ x: 10, y: H - 128, w: 196, h: 92 });                  // 薪置き場（4本まで）
+  const RACK = () => ({ x: W / 2 + 92, y: H * .3 + 70, w: 70, h: 70 });      // 乾燥台
+  const BELL = () => ({ x: W - 112, y: H - 116, w: 100, h: 70 });            // ふいご
+  const WINR = () => ({ x: W - 68, y: 74, w: 56, h: 86 });                    // 窓
+  const RUG = () => ({ x: 24, y: H * .3 + 170, w: W - 48, h: Math.max(60, H - 140 - (H * .3 + 170)) });
+
+  let st = { mode: 'title' }, best = 0, lt = 0;
+  try { best = +localStorage.getItem('danro_best') || 0; } catch (e) {}
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function pickKind() {
+    const p = st.t / GAME_T, r = Math.random();
+    const wet = .08 + p * .14;
+    if (r < wet) return 'wet';
+    if (r < wet + .24) return 'paper';
+    if (r < wet + .24 + .44) return 'log';
+    return 'thick';
+  }
+  function start() {window.__siteStart&&__siteStart();
+    st = { mode: 'play', t: 0, score: 0, fire: 55, fuel: 22, burning: [{ kind: 'log', left: 18, rate: 6, age: 1 }], pile: ['log', 'paper', 'thick', 'log'], pileT: 2.2,
+           rack: null, drag: null, bellows: false, sparks: [], sparkT: 0, scorch: 0, draft: false, draftT: rnd(14, 20), snowT: rnd(16, 24),
+           pop: [], smoke: [], embers: [], comfyT: 0, coldT: 0, hotT: 0, fed: 0, put: 0, shake: 0, pump: 0, out: false };
+    $('ov').hidden = true; lt = performance.now();
+  }
+  function feed(kind) {
+    if (kind === 'wet') {
+      // しめった薪：煙が出て、火が一気に弱まる
+      st.fire = Math.max(0, st.fire - 26); st.fuel = Math.max(0, st.fuel - 6);
+      for (let i = 0; i < 12; i++) st.smoke.push({ x: W / 2 + rnd(-30, 30), y: FP().y + 110, vx: rnd(-20, 20), vy: rnd(-60, -30), t: 0, s: rnd(10, 18) });
+      st.pop.push({ x: W / 2, y: FP().y + 20, txt: 'しめってた！ モクモク…', t: 0, c: '#8a8aa0' });
+      return;
+    }
+    const k = KINDS[kind];
+    st.burning.push({ kind, left: k.fuel, rate: k.rate, age: 0 });
+    st.fed++;
+    st.pop.push({ x: W / 2, y: FP().y + 30, txt: k.name + 'をくべた', t: 0, c: '#ffd23c' });
+  }
+
+  // 操作
+  const toLocal = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / sc, (e.clientY - r.top) / sc]; };
+  const inR = (x, y, r, pad = 0) => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
+  function pileSlot(i) { const p = PILE(); return { x: p.x + 8 + i * 46, y: p.y + 24, w: 42, h: 56 }; }
+  cv.addEventListener('pointerdown', e => {
+    if (st.mode !== 'play') return;
+    e.preventDefault();
+    const [x, y] = toLocal(e);
+    try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    // 火の粉
+    const sp = st.sparks.find(s => Math.hypot(s.x - x, s.y - y) < 26);
+    if (sp) { st.sparks.splice(st.sparks.indexOf(sp), 1); st.score += 30; st.pop.push({ x: sp.x, y: sp.y - 14, txt: 'セーフ！', t: 0, c: '#fff' }); return; }
+    // 窓
+    if (st.draft && inR(x, y, WINR(), 10)) { st.draft = false; st.draftT = rnd(12, 20) * (1 - st.t / GAME_T * .4); st.pop.push({ x: x, y: y + 20, txt: 'バタン！', t: 0, c: '#fff' }); return; }
+    // ふいご
+    if (inR(x, y, BELL(), 6)) { st.bellows = true; st.bellId = e.pointerId; return; }
+    // 薪置き場から
+    for (let i = 0; i < st.pile.length; i++) if (inR(x, y, pileSlot(i), 4)) { st.drag = { from: 'pile', i, kind: st.pile[i], x, y, id: e.pointerId }; return; }
+    // 乾燥台から
+    if (st.rack && inR(x, y, RACK(), 6)) { st.drag = { from: 'rack', kind: st.rack.kind === 'wet' && st.rack.dry >= 1 ? 'log' : st.rack.kind, x, y, id: e.pointerId }; return; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!st.drag || e.pointerId !== st.drag.id) return;
+    const [x, y] = toLocal(e); st.drag.x = x; st.drag.y = y;
+  });
+  const up = e => {
+    if (st.bellows && e.pointerId === st.bellId) st.bellows = false;
+    const d = st.drag; if (!d || e.pointerId !== d.id) return;
+    st.drag = null;
+    if (st.mode !== 'play') return;
+    const [x, y] = toLocal(e);
+    const take = () => { if (d.from === 'pile') st.pile.splice(d.i, 1); else st.rack = null; };
+    if (inR(x, y, FP(), 16)) { take(); feed(d.kind); }
+    else if (inR(x, y, RACK(), 16) && d.from === 'pile' && !st.rack) {
+      take(); st.rack = { kind: d.kind, dry: 0 };
+      if (d.kind !== 'wet') st.pop.push({ x: RACK().x + 35, y: RACK().y - 8, txt: '乾いてるよ？', t: 0, c: '#fff' });
+    }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  addEventListener('keydown', e => { if (st.mode === 'play' && e.key === ' ') { e.preventDefault(); st.bellows = true; } });
+  addEventListener('keyup', e => { if (e.key === ' ') st.bellows = false; });
+
+  function update(dt) {
+    st.t += dt;
+    const p = st.t / GAME_T;
+    // 薪が届く
+    st.pileT -= dt;
+    if (st.pileT <= 0) { if (st.pile.length < 4) st.pile.push(pickKind()); st.pileT = rnd(1.9, 2.6); }
+    // 乾燥台
+    if (st.rack && st.rack.kind === 'wet') { st.rack.dry = Math.min(1, st.rack.dry + dt / 5 * (.4 + st.fire / 100)); }
+    // 燃えている薪から燃料が出る
+    for (const b of st.burning) { b.age += dt; const r = Math.min(b.left, b.rate * dt * Math.min(1, b.age / .8)); b.left -= r; st.fuel += r; }
+    st.burning = st.burning.filter(b => b.left > .05);
+    // 火の強さ：燃料が多いほど強く。ふいごで強く、すきま風で弱く
+    if (st.bellows) st.pump += dt;
+    const target = Math.min(120, st.fuel * 2.1) * (st.bellows ? 1.45 : 1) * (st.draft ? .55 : 1);
+    st.fire += (target - st.fire) * Math.min(1, dt * (st.bellows ? 1.6 : .9));
+    st.fuel = Math.max(0, st.fuel - (st.fire * .028 + .15) * dt * (st.bellows ? 1.7 : 1) * (1 + p * .35));
+    // 雪のかたまりが煙突から落ちてくる
+    st.snowT -= dt;
+    if (st.snowT <= 0) {
+      st.snowT = rnd(14, 22) * (1 - p * .35);
+      st.fire = Math.max(0, st.fire - 18); st.fuel = Math.max(0, st.fuel - 4); st.shake = .5;
+      for (let i = 0; i < 10; i++) st.smoke.push({ x: W / 2 + rnd(-40, 40), y: FP().y + 100, vx: rnd(-30, 30), vy: rnd(-50, -20), t: 0, s: rnd(8, 14), snow: true });
+      st.pop.push({ x: W / 2, y: FP().y - 10, txt: '煙突から雪がドサッ！', t: 0, c: '#cfe0ff', big: true });
+    }
+    // すきま風
+    if (!st.draft) { st.draftT -= dt; if (st.draftT <= 0) { st.draft = true; st.pop.push({ x: WINR().x + 20, y: WINR().y + 110, txt: '窓が開いた！', t: 0, c: '#cfe0ff' }); } }
+    // 火の粉：強すぎると飛ぶ
+    if (st.fire > HOT) { st.hotT += dt; st.sparkT -= dt * (1 + (st.fire - HOT) / 12);
+      if (st.sparkT <= 0) { const r = RUG(); st.sparks.push({ x: rnd(r.x + 20, r.x + r.w - 120), y: rnd(r.y + 14, r.y + r.h - 14), t: 0 }); st.sparkT = rnd(.5, .9); } }
+    for (const s of st.sparks.slice()) {
+      s.t += dt;
+      if (s.t > 2.6) { st.sparks.splice(st.sparks.indexOf(s), 1); st.scorch++; st.shake = .4; st.pop.push({ x: s.x, y: s.y - 12, txt: 'じゅうたんが焦げた！', t: 0, c: '#ff7a5a' }); if (st.scorch >= 3) { over('fire'); return; } }
+    }
+    // 点数：ちょうどいい火加減のあいだだけ入る（真ん中ほど多め）
+    if (st.fire >= COMFY[0] && st.fire <= COMFY[1]) {
+      st.comfyT += dt;
+      const mid = 1 - Math.abs(st.fire - 58) / 30;
+      st.score += dt * (40 + 40 * Math.max(0, mid)) * (1 + p);
+    } else if (st.fire < COMFY[0]) st.coldT += dt;
+    // 火が消えた
+    if (st.fire < 2.5 && st.fuel < 1 && !st.burning.length) { over('out'); return; }
+    for (const m of st.smoke) { m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; }
+    st.smoke = st.smoke.filter(m => m.t < 1.6);
+    if (Math.random() < st.fire / 100 * dt * 18) st.embers.push({ x: W / 2 + rnd(-40, 40), y: FP().y + 120, vx: rnd(-15, 15), vy: rnd(-70, -40), t: 0 });
+    for (const m of st.embers) { m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; }
+    st.embers = st.embers.filter(m => m.t < 1.2);
+    for (const q of st.pop) q.t += dt;
+    st.pop = st.pop.filter(q => q.t < 1.3);
+    st.shake = Math.max(0, st.shake - dt * 2);
+    if (st.t >= GAME_T) over('ok');
+  }
+
+  function over(why) {
+    if (st.mode !== 'play') return;
+    st.mode = 'over'; st.why = why; st.overT = 0; st.drag = null; st.bellows = false;
+    if (why === 'ok') { st.bonus = 2000 + Math.round(st.comfyT / GAME_T * 3000) - st.scorch * 500; st.score += st.bonus; }
+    st.score = Math.round(st.score);
+    setTimeout(end, why === 'ok' ? 2600 : 1600);
+  }
+  function end() {window.__siteOver&&__siteOver();
+    st.mode = 'end';
+    const nb = st.score > best;
+    if (nb) { best = st.score; try { localStorage.setItem('danro_best', best); } catch (e) {} }
+    const rate = st.comfyT / Math.max(1, st.t);
+    const title = st.why === 'ok' ? (rate > .85 && !st.scorch ? '伝説の火番' : rate > .65 ? '頼れる火の番人' : 'なんとか朝まで') : st.why === 'fire' ? '火の用心！' : (st.t > 80 ? 'あと少しで夜明け' : '寒がりの火番');
+    const head = st.why === 'ok' ? 'おはよう！<br>朝まで守りきった' : st.why === 'fire' ? 'じゅうたんが<br>焦げだらけ…' : '火が消えて<br>しまった…';
+    $('ov').innerHTML = `<div class="box"><h2>${head}</h2>
+      <div class="sub">${st.why === 'ok' ? '家族はぽかぽかで目を覚ました' : `${clock()}に火番が終わった`}</div>
+      <div class="big">${st.score.toLocaleString()}</div><div class="rank">${title}${nb ? '　ベスト更新！' : ''}</div>
+      <div class="stats"><div>ちょうどいい時間<b>${Math.round(rate * 100)}%</b></div><div>くべた薪<b>${st.fed}本</b></div>
+      <div>焦げあと<b>${st.scorch}か所</b></div><div>ベスト<b>${best.toLocaleString()}</b></div></div>
+      <button class="go" id="again">もう一晩</button></div>`;
+    $('ov').hidden = false;
+    $('again').onclick = start;
+  }
+  function clock() {
+    const m = Math.floor(Math.min(1, (st.t || 0) / GAME_T) * 540), h = (21 + Math.floor(m / 60)) % 24;
+    return h + ':' + String(m % 60).padStart(2, '0');
+  }
+
+  // ---- 描画 ----
+  function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+  function drawLog(kind, x, y, s, alpha, dry) {
+    // x,y は中心
+    cx.save(); cx.translate(x, y); cx.scale(s, s); cx.globalAlpha = alpha == null ? 1 : alpha;
+    if (kind === 'paper') {
+      cx.fillStyle = '#ece6d6'; rr(-16, -12, 32, 24, 3); cx.fill();
+      cx.fillStyle = '#9a9488'; for (let i = 0; i < 4; i++) cx.fillRect(-12, -7 + i * 5, i % 2 ? 14 : 24, 2);
+      cx.fillStyle = '#2a1a12'; cx.font = '800 7px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillText('新聞', 8, -4);
+    } else {
+      const thick = kind === 'thick', wet = kind === 'wet';
+      const r = thick ? 11 : 8, len = thick ? 38 : 34;
+      const bark = wet ? (dry >= 1 ? '#8a5a32' : '#4a5a6a') : '#8a5a32';
+      cx.fillStyle = bark; rr(-len / 2, -r, len, r * 2, r); cx.fill();
+      cx.fillStyle = 'rgba(0,0,0,.2)'; for (let i = 0; i < 3; i++) cx.fillRect(-len / 2 + 6 + i * 9, -r + 3, 6, 2);
+      cx.fillStyle = wet && dry < 1 ? '#9ab0c0' : '#e0b880'; cx.beginPath(); cx.ellipse(len / 2 - 2, 0, r * .55, r, 0, 0, 6.28); cx.fill();
+      cx.strokeStyle = 'rgba(120,70,30,.6)'; cx.lineWidth = 1; cx.beginPath(); cx.ellipse(len / 2 - 2, 0, r * .3, r * .55, 0, 0, 6.28); cx.stroke();
+      if (wet && dry < 1) { cx.fillStyle = '#7ac0ff'; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.arc(-10 + i * 9, r + 4 + (i % 2) * 2, 2.2, 0, 6.28); cx.fill(); } }
+    }
+    cx.restore(); cx.globalAlpha = 1;
+  }
+  function drawRoom() {
+    // 壁
+    cx.fillStyle = '#7a3a2a'; cx.fillRect(0, 52, W, H - 52);
+    cx.fillStyle = '#8a4430'; for (let x = 0; x < W; x += 30) cx.fillRect(x, 52, 14, H - 52);
+    // 床とじゅうたん
+    const fp = FP(), floorY = fp.y + fp.h + 14;
+    cx.fillStyle = '#6a4224'; cx.fillRect(0, floorY, W, H - floorY);
+    cx.fillStyle = 'rgba(0,0,0,.15)'; for (let y = floorY; y < H; y += 22) cx.fillRect(0, y, W, 1.5);
+    const r = RUG();
+    cx.fillStyle = '#a8324a'; rr(r.x, r.y, r.w, r.h, 14); cx.fill();
+    cx.strokeStyle = '#e8c060'; cx.lineWidth = 3; rr(r.x + 8, r.y + 8, r.w - 16, r.h - 16, 10); cx.stroke();
+    for (let i = 0; i < (st.scorch || 0); i++) { cx.fillStyle = 'rgba(30,15,10,.75)'; cx.beginPath(); cx.ellipse(r.x + 50 + i * 90, r.y + r.h / 2, 22, 12, i, 0, 6.28); cx.fill(); }
+  }
+  function drawWindow() {
+    // 窓（外は雪）
+    const w = WINR();
+    cx.fillStyle = '#5a3a22'; rr(w.x - 5, w.y - 5, w.w + 10, w.h + 10, 4); cx.fill();
+    const g = cx.createLinearGradient(0, w.y, 0, w.y + w.h);
+    const dawn = Math.max(0, (st.t || 0) / GAME_T - .75) * 4;
+    g.addColorStop(0, dawn > 0 ? `rgb(${30 + dawn * 200},${40 + dawn * 120},${80 + dawn * 60})` : '#1a2448'); g.addColorStop(1, '#3a4a7a');
+    cx.fillStyle = g; cx.fillRect(w.x, w.y, w.w, w.h);
+    cx.fillStyle = 'rgba(255,255,255,.8)'; const t = st.t || 0;
+    for (let i = 0; i < 10; i++) cx.fillRect(w.x + (i * 23 + t * 6) % w.w, w.y + (i * 37 + t * 30) % w.h, 2, 2);
+    if (st.draft) {
+      // 開いた窓
+      cx.fillStyle = 'rgba(200,220,255,.35)'; cx.beginPath(); cx.moveTo(w.x, w.y); cx.lineTo(w.x - 26, w.y + 10); cx.lineTo(w.x - 26, w.y + w.h - 10); cx.lineTo(w.x, w.y + w.h); cx.fill();
+      cx.strokeStyle = '#5a3a22'; cx.lineWidth = 4; cx.stroke();
+      cx.strokeStyle = 'rgba(220,235,255,.7)'; cx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) { const yy = w.y + 20 + i * 22, o = (t * 120 + i * 40) % 80; cx.beginPath(); cx.moveTo(w.x - o, yy); cx.quadraticCurveTo(w.x - o - 20, yy - 6, w.x - o - 40, yy); cx.stroke(); }
+    } else { cx.fillStyle = '#5a3a22'; cx.fillRect(w.x + w.w / 2 - 2, w.y, 4, w.h); cx.fillRect(w.x, w.y + w.h / 2 - 2, w.w, 4); }
+  }
+  function drawFireplace() {
+    const f = FP();
+    // 煙突とレンガ
+    cx.fillStyle = '#9a5a3a'; cx.fillRect(f.x - 26, 52, f.w + 52, f.y + f.h + 14 - 52);
+    cx.fillStyle = 'rgba(0,0,0,.14)';
+    for (let y = 52; y < f.y + f.h + 14; y += 14) for (let x = f.x - 26 + ((y / 14) % 2 ? 0 : 14); x < f.x + f.w + 26; x += 28) cx.fillRect(x, y, 26, 1.5), cx.fillRect(x, y, 1.5, 14);
+    cx.fillStyle = '#5a3a2a'; rr(f.x - 34, f.y - 22, f.w + 68, 16, 4); cx.fill();   // 炉棚
+    // 炉の中
+    cx.fillStyle = '#1a0e0a'; cx.beginPath(); cx.moveTo(f.x, f.y + f.h); cx.lineTo(f.x, f.y + 30); cx.quadraticCurveTo(f.x + f.w / 2, f.y - 6, f.x + f.w, f.y + 30); cx.lineTo(f.x + f.w, f.y + f.h); cx.fill();
+    const fire = st.fire == null ? 50 : st.fire, t = st.t || 0;
+    // 炎の光
+    const glow = cx.createRadialGradient(f.x + f.w / 2, f.y + f.h - 20, 5, f.x + f.w / 2, f.y + f.h - 20, 60 + fire * 1.2);
+    glow.addColorStop(0, `rgba(255,170,60,${Math.min(.75, fire / 100)})`); glow.addColorStop(1, 'rgba(255,120,40,0)');
+    cx.fillStyle = glow; cx.fillRect(f.x - 60, f.y - 40, f.w + 120, f.h + 120);
+    // 燃えている薪
+    const n = Math.min(4, (st.burning || []).length + 1);
+    for (let i = 0; i < n; i++) drawLog('log', f.x + f.w / 2 - 24 + (i % 2) * 40 - (i > 1 ? 18 : 0), f.y + f.h - 14 - (i > 1 ? 10 : 0), 1, .9);
+    // 炎
+    if (fire > 1) {
+      const hgt = 18 + fire * 1.05;
+      for (let k = 0; k < 3; k++) {
+        cx.fillStyle = ['#e24a1c', '#ff9a2a', '#ffe27a'][k];
+        const sw = (1 - k * .28);
+        cx.beginPath(); cx.moveTo(f.x + f.w / 2 - 50 * sw, f.y + f.h - 12);
+        for (let i = 0; i <= 6; i++) {
+          const xx = f.x + f.w / 2 - 50 * sw + i * (100 * sw / 6), ph = t * 9 + i * 1.7 + k;
+          const hh = hgt * sw * (0.55 + 0.45 * Math.sin(i / 6 * Math.PI)) * (0.85 + 0.15 * Math.sin(ph));
+          cx.quadraticCurveTo(xx - 8, f.y + f.h - 12 - hh * .6, xx, f.y + f.h - 12 - hh);
+        }
+        cx.lineTo(f.x + f.w / 2 + 50 * sw, f.y + f.h - 12); cx.fill();
+      }
+    }
+    cx.fillStyle = '#2a2a2a'; for (let i = 0; i < 9; i++) cx.fillRect(f.x + 6 + i * 18, f.y + f.h - 4, 4, 10);   // 炉格子
+    cx.fillRect(f.x, f.y + f.h + 4, f.w, 4);
+  }
+  function drawGauge() {
+    // 火加減ゲージ（暖炉の左）
+    const f = FP(), x = f.x - 22 - 26, y = f.y - 4, h = f.h + 10, fire = st.fire || 0;
+    cx.fillStyle = 'rgba(0,0,0,.45)'; rr(x - 4, y - 4, 26, h + 8, 10); cx.fill();
+    const yOf = v => y + h - h * Math.min(1, v / 110);
+    cx.fillStyle = '#3a6ad6'; cx.fillRect(x, yOf(COMFY[0]), 18, y + h - yOf(COMFY[0]));
+    cx.fillStyle = '#4ab04a'; cx.fillRect(x, yOf(COMFY[1]), 18, yOf(COMFY[0]) - yOf(COMFY[1]));
+    cx.fillStyle = '#e8a030'; cx.fillRect(x, yOf(HOT), 18, yOf(COMFY[1]) - yOf(HOT));
+    cx.fillStyle = '#e2381c'; cx.fillRect(x, y, 18, yOf(HOT) - y);
+    const my = yOf(fire);
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(x + 22, my); cx.lineTo(x + 32, my - 7); cx.lineTo(x + 32, my + 7); cx.fill();
+    cx.fillRect(x - 3, my - 2, 24, 4);
+    cx.save(); cx.translate(x + 9, y + h + 18); cx.fillStyle = '#ffe8c8'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillText('火加減', 0, 0); cx.restore();
+  }
+  function drawFamily() {
+    // ソファで眠る家族（寒いと震え、暑いと汗）
+    const r = RUG(), x = r.x + r.w - 96, y = r.y + Math.max(4, r.h / 2 - 50), fire = st.fire == null ? 50 : st.fire, t = st.t || 0;
+    const cold = fire < COMFY[0], hot = fire > COMFY[1];
+    const sh = cold ? Math.sin(t * 40) * 1.5 : 0;
+    cx.fillStyle = '#4a6a5a'; rr(x, y + 30, 70, 50, 10); cx.fill(); rr(x - 4, y + 10, 18, 70, 8); cx.fill();
+    cx.fillStyle = cold ? '#9ab8e0' : '#e8a0a8'; rr(x + 14 + sh, y + 24, 54, 26, 12); cx.fill();   // 毛布
+    cx.fillStyle = '#f2d0b0'; cx.beginPath(); cx.arc(x + 22 + sh, y + 20, 11, 0, 6.28); cx.fill();
+    cx.strokeStyle = '#2a1a12'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(x + 17 + sh, y + 20); cx.lineTo(x + 21 + sh, y + 20); cx.moveTo(x + 24 + sh, y + 20); cx.lineTo(x + 28 + sh, y + 20); cx.stroke();
+    if (cold) { cx.fillStyle = '#cfe8ff'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'left'; cx.fillText('さむい…', x + 34, y + 2); }
+    else if (hot) { cx.fillStyle = '#7ac0ff'; cx.beginPath(); cx.arc(x + 32, y + 12 + (t * 20) % 8, 3, 0, 6.28); cx.fill(); cx.fillStyle = '#ffe0a0'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'left'; cx.fillText('あつい…', x + 34, y + 2); }
+    else { cx.fillStyle = '#fff'; cx.font = '800 11px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'left'; cx.fillText('Zzz', x + 32, y + 6 - Math.sin(t * 2) * 3); }
+  }
+  function drawRack() {
+    const r = RACK();
+    cx.strokeStyle = '#3a2a1a'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(r.x + 8, r.y + r.h); cx.lineTo(r.x + 8, r.y + 20); cx.moveTo(r.x + r.w - 8, r.y + r.h); cx.lineTo(r.x + r.w - 8, r.y + 20); cx.moveTo(r.x + 4, r.y + 40); cx.lineTo(r.x + r.w - 4, r.y + 40); cx.stroke();
+    cx.fillStyle = '#ffe8c8'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillText('乾燥台', r.x + r.w / 2, r.y + 14);
+    if (st.rack) {
+      drawLog(st.rack.kind, r.x + r.w / 2, r.y + 32, 1, 1, st.rack.dry);
+      if (st.rack.kind === 'wet') {
+        cx.fillStyle = 'rgba(0,0,0,.4)'; rr(r.x + 6, r.y + 52, r.w - 12, 8, 4); cx.fill();
+        cx.fillStyle = st.rack.dry >= 1 ? '#4ab04a' : '#ffd23c'; rr(r.x + 6, r.y + 52, (r.w - 12) * st.rack.dry, 8, 4); cx.fill();
+        if (st.rack.dry >= 1) { cx.fillStyle = '#9aff9a'; cx.fillText('乾いた！', r.x + r.w / 2, r.y + r.h + 6); }
+        else if (Math.random() < .3) st.smoke.push({ x: r.x + r.w / 2 + rnd(-10, 10), y: r.y + 24, vx: 0, vy: -30, t: .6, s: 5, steam: true });
+      }
+    }
+  }
+  function drawPile() {
+    const p = PILE();
+    cx.fillStyle = 'rgba(40,24,12,.85)'; rr(p.x, p.y, p.w, p.h, 12); cx.fill();
+    cx.fillStyle = '#ffe8c8'; cx.font = '800 11px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'left'; cx.fillText('薪置き場（ドラッグして入れる）', p.x + 10, p.y + 16);
+    for (let i = 0; i < 4; i++) {
+      const s = pileSlot(i);
+      cx.fillStyle = 'rgba(255,255,255,.08)'; rr(s.x, s.y, s.w, s.h, 8); cx.fill();
+      const k = st.pile && st.pile[i];
+      if (!k || (st.drag && st.drag.from === 'pile' && st.drag.i === i)) continue;
+      cx.save(); cx.translate(s.x + s.w / 2, s.y + 22); cx.rotate(-Math.PI / 2 * 0); drawLog(k, 0, 0, .95); cx.restore();
+      cx.fillStyle = k === 'wet' ? '#9ad0ff' : '#ffe8c8'; cx.font = '800 9px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center';
+      cx.fillText(k === 'wet' ? 'しめった' : KINDS[k].name, s.x + s.w / 2, s.y + s.h - 6);
+    }
+  }
+  function drawBellows() {
+    const b = BELL(), on = st.bellows, sq = on ? Math.abs(Math.sin((st.t || 0) * 14)) * 8 : 0;
+    cx.fillStyle = on ? '#c8324a' : '#8a3a2a'; rr(b.x, b.y, b.w, b.h, 14); cx.fill();
+    cx.save(); cx.translate(b.x + 36, b.y + 36);
+    cx.fillStyle = '#c89660'; cx.beginPath(); cx.moveTo(-22, -14 + sq); cx.lineTo(14, -6); cx.lineTo(14, 6); cx.lineTo(-22, 14 - sq); cx.closePath(); cx.fill();
+    cx.fillStyle = '#5a3a22'; cx.fillRect(14, -3, 14, 6); cx.fillRect(-30, -4, 8, 8);
+    cx.restore();
+    cx.fillStyle = '#fff'; cx.font = '800 13px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.fillText('ふいご', b.x + b.w - 26, b.y + 30);
+    cx.font = '800 9px "M PLUS Rounded 1c",sans-serif'; cx.fillText('長押し', b.x + b.w - 26, b.y + 46);
+    if (on) { cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = 2; for (let i = 0; i < 3; i++) { const o = ((st.t || 0) * 90 + i * 20) % 50; cx.beginPath(); cx.moveTo(b.x + 64 - o * .1, b.y - 6 - o); cx.lineTo(b.x + 58 - o * .1, b.y - 16 - o); cx.stroke(); } }
+  }
+  function hud() {
+    cx.fillStyle = 'rgba(26,14,10,.92)'; cx.fillRect(0, 0, W, 52);
+    cx.textAlign = 'left'; cx.fillStyle = '#e8c8a8'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif';
+    cx.fillText('スコア', 12, 16); cx.fillText('時刻', 150, 16); cx.fillText('焦げあと', 250, 16);
+    cx.fillStyle = '#fff'; cx.font = '400 22px "Dela Gothic One",sans-serif';
+    cx.fillText(Math.round(st.score || 0).toLocaleString(), 12, 42); cx.fillText(clock(), 150, 42);
+    for (let i = 0; i < 3; i++) { cx.fillStyle = i < (st.scorch || 0) ? '#ff5a3c' : 'rgba(255,255,255,.2)'; cx.beginPath(); cx.arc(260 + i * 22, 34, 7, 0, 6.28); cx.fill(); }
+    cx.fillStyle = 'rgba(255,255,255,.12)'; cx.fillRect(0, 52, W, 4);
+    cx.fillStyle = '#ffb040'; cx.fillRect(0, 52, W * Math.min(1, (st.t || 0) / GAME_T), 4);
+  }
+  function draw() {
+    const sh = st.shake ? (Math.random() - .5) * st.shake * 8 : 0;
+    cx.save(); cx.translate(sh, 0);
+    drawRoom(); drawFireplace(); drawWindow(); drawRack(); drawFamily();
+    if (st.mode === 'title') { st.t = (st.t || 0) + .016; st.fire = 55; drawGauge(); cx.restore(); hud(); return; }
+    drawGauge(); drawPile(); drawBellows();
+    for (const m of st.embers) { cx.fillStyle = `rgba(255,${180 - m.t * 100},60,${1 - m.t / 1.2})`; cx.fillRect(m.x, m.y, 2.5, 2.5); }
+    for (const m of st.smoke) { const k = m.t / 1.6; cx.fillStyle = m.snow ? `rgba(230,240,255,${.8 * (1 - k)})` : m.steam ? `rgba(255,255,255,${.4 * (1 - k)})` : `rgba(120,120,130,${.6 * (1 - k)})`; cx.beginPath(); cx.arc(m.x, m.y, m.s * (1 + k), 0, 6.28); cx.fill(); }
+    // 火の粉
+    for (const s of st.sparks) {
+      const k = s.t / 2.6, pul = 1 + Math.sin(s.t * 20) * .2;
+      cx.fillStyle = `rgba(255,${200 - k * 150},40,.35)`; cx.beginPath(); cx.arc(s.x, s.y, 20 * pul, 0, 6.28); cx.fill();
+      cx.fillStyle = k > .6 ? '#ff3a1c' : '#ffb020'; cx.beginPath(); cx.arc(s.x, s.y, 8 * pul, 0, 6.28); cx.fill();
+      cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(s.x, s.y, 14, -Math.PI / 2, -Math.PI / 2 + 6.28 * (1 - k)); cx.stroke();
+    }
+    // ドラッグ中の薪
+    if (st.drag) {
+      const over = inR(st.drag.x, st.drag.y, FP(), 16), rack = inR(st.drag.x, st.drag.y, RACK(), 16);
+      if (over) { cx.strokeStyle = '#ffd23c'; cx.lineWidth = 3; cx.setLineDash([6, 5]); const f = FP(); rr(f.x - 4, f.y - 4, f.w + 8, f.h + 8, 12); cx.stroke(); cx.setLineDash([]); }
+      if (rack) { cx.strokeStyle = '#9ad0ff'; cx.lineWidth = 3; cx.setLineDash([6, 5]); const r = RACK(); rr(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 10); cx.stroke(); cx.setLineDash([]); }
+      drawLog(st.drag.kind, st.drag.x, st.drag.y - 10, 1.25);
+    }
+    cx.restore();
+    for (const q of st.pop) {
+      cx.globalAlpha = Math.max(0, 1 - q.t / 1.3); cx.textAlign = 'center';
+      cx.font = q.big ? '400 20px "Dela Gothic One",sans-serif' : '800 14px "M PLUS Rounded 1c",sans-serif';
+      cx.lineWidth = 4; cx.strokeStyle = '#1a0e0a'; cx.strokeText(q.txt, q.x, q.y - q.t * 24, W - 16); cx.fillStyle = q.c; cx.fillText(q.txt, q.x, q.y - q.t * 24, W - 16);
+      cx.globalAlpha = 1;
+    }
+    hud();
+    if (st.mode === 'over') {
+      st.overT = (st.overT || 0) + .016;
+      cx.fillStyle = st.why === 'ok' ? `rgba(255,230,180,${Math.min(.4, st.overT * .3)})` : 'rgba(0,0,20,.45)'; cx.fillRect(0, 0, W, H);
+      cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#1a0e0a'; cx.font = '400 28px "Dela Gothic One",sans-serif';
+      const t = st.why === 'ok' ? 'チュンチュン…朝だ！' : st.why === 'fire' ? '焦げだらけ！' : '火が消えた…';
+      cx.fillStyle = '#ffd23c'; cx.strokeText(t, W / 2, H * .22, W - 20); cx.fillText(t, W / 2, H * .22, W - 20);
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, (now - lt) / 1000); lt = now;
+    if (st.mode === 'play') update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  fit();
+  $('go').addEventListener('click', start);
+  requestAnimationFrame(t => { lt = t; loop(t); });
+window.__siteScore=()=>{try{return Math.round(st.score)}catch(e){return 0}};
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="danro" data-retry="#again" data-delay="60" data-pause="top:64px;left:10px"></script>
+</body>
+</html>

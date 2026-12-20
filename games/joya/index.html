@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>除夜の鐘 ｜ ミニゲーム保管庫</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="description" content="スマホ、ポテチ、二度寝…。鐘に群がる煩悩を、除夜の鐘の響きで吹き飛ばせ。108回つき終えて、すっきり新年を迎えよう。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1a12;--paper:#fff8ee;--yel:#ffd23c;--red:#c8324a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#0e1430;color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(8,10,30,.62);padding:16px}
+.ov[hidden]{display:none}
+.box{width:min(92%,350px);background:var(--paper);color:var(--ink);border-radius:20px;padding:20px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5);max-height:94%;overflow:auto}
+.box h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:36px;line-height:1.15;color:var(--red)}
+.box .sub{font-size:13px;color:#7a6a58;margin:4px 0 8px}
+.box h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:26px;line-height:1.2;color:var(--red)}
+.box p{font-weight:500;font-size:13px;line-height:1.65;margin:6px 0}
+.box .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:46px;line-height:1.1;margin-top:4px}
+.how{text-align:left;background:#f3e5cf;border-radius:12px;padding:8px 12px;margin:8px 0}
+.how div{font-size:12px;line-height:1.75;font-weight:500}
+.how b{display:inline-block;min-width:7.5em}
+.rank{font-size:15px;color:#7a6a58}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.stats div{background:#f3e5cf;border-radius:10px;padding:6px 4px;font-size:12px;color:#7a6a58}
+.stats b{display:block;font-size:20px;color:var(--ink)}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px 0;margin-top:10px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;
+  background:var(--yel);color:#3a2a00;box-shadow:0 4px 0 #c99a00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a00}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6426824901351916"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="ov" id="ov">
+    <div class="box">
+      <h1>除夜の鐘</h1>
+      <div class="sub">煩悩を吹き飛ばして年を越せ</div>
+      <p>スマホ、ポテチ、二度寝…。大晦日の夜、煩悩たちが鐘に群がってくる。<br>鐘をついて、響きの輪で煩悩を吹き飛ばそう。108回つき終えたら新年だ。</p>
+      <div class="how">
+        <div><b>長押し</b>撞木（しゅもく）を引く</div>
+        <div><b>はなす</b>鐘をつく。強いほど響きが広がる</div>
+        <div><b>金色のところで</b>はなすと「会心の一打」</div>
+        <div><b>煩悩が鐘に届くと</b>心が乱れる。5回で負け</div>
+      </div>
+      <p style="font-size:11px;color:#7a6a58">PC：スペースキー長押しでも遊べます</p>
+      <button class="go" id="go">鐘をつきにいく</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W = 360, H = 640, sc = 1, dpr = 1;
+  function fit() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    sc = r.width / W; H = r.height / sc;
+    cx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+  }
+  addEventListener('resize', fit);
+
+  const GOAL = 108, HEART = 5;
+  const SWEET = [.76, .9];   // 会心の範囲
+  const NAMES = ['スマホ', 'ポテチ', '二度寝', '夜ふかし', '衝動買い', '推し活', '課金', 'ガチャ', '積読', '既読スルー', '締め切り', 'ダイエットは明日', 'サボり', '見栄', 'こたつ', '動画あと1本', 'つまみ食い', '寝坊'];
+  const BIG = ['大掃除してない', '年賀状まだ', '宿題やってない', '貯金ゼロ'];
+  const bell = () => ({ x: W / 2 + 18, y: Math.max(230, H * .4) });
+
+  let st = { mode: 'title' }, best = 0, lt = 0;
+  try { best = +localStorage.getItem('joya_best') || 0; } catch (e) {}
+
+  function start() {window.__siteStart&&__siteStart();
+    st = { mode: 'play', t: 0, score: 0, count: 0, heart: HEART, charge: 0, holding: false, holdT: 0, swing: 0, cool: 0,
+           rings: [], bon: [], fly: [], pop: [], spawnT: 1.2, blown: 0, crit: 0, maxMulti: 0, shake: 0, hurt: 0, snow: [] , ring: 0 };
+    $('ov').hidden = true; lt = performance.now();
+  }
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function spawnBon() {
+    const p = st.count / GOAL, b = bell();
+    const big = st.count > 30 && Math.random() < .12 + p * .1;
+    const a = rnd(0, Math.PI * 2), d = Math.max(W, H) * .62;
+    let x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d * .8;
+    x = Math.max(-40, Math.min(W + 40, x)); y = Math.max(70, Math.min(H + 30, y));
+    const name = big ? BIG[Math.floor(Math.random() * BIG.length)] : NAMES[Math.floor(Math.random() * NAMES.length)];
+    st.bon.push({ x, y, name, big, hp: big ? 2 : 1, sp: (big ? 28 + p * 30 : 40 + p * 75) * rnd(.85, 1.2), ph: Math.random() * 6, hit: 0, last: -1 });
+  }
+  function release() {
+    if (!st.holding) return;
+    st.holding = false;
+    const c = st.charge; st.charge = 0;
+    if (c < .15) return;                      // 引きが弱すぎると、つけない
+    const crit = c >= SWEET[0] && c <= SWEET[1];
+    const b = bell();
+    // 強くつくほど、鐘の揺れがおさまるまで次がつけない
+    st.swing = 1; st.cool = .3 + Math.min(1, c) * .8; st.count++; st.ring = 1;
+    if (crit) st.crit++;
+    const maxR = (50 + Math.min(1, c) * 115) * (crit ? 1.25 : 1);
+    st.rings.push({ x: b.x, y: b.y + 20, r: 20, maxR, t: 0, crit, id: st.count, got: 0 });
+    st.shake = crit ? .8 : .35 + c * .3;
+    if (crit) st.pop.push({ x: b.x, y: b.y - 110, txt: '会心の一打！', t: 0, c: '#ffd23c', big: true });
+    if (st.count >= GOAL) setTimeout(() => over(true), 900);
+  }
+  function blow(o, ring) {
+    o.hp--; o.hit = .2; o.last = ring.id;
+    const b = bell(), a = Math.atan2(o.y - b.y, o.x - b.x);
+    if (o.hp > 0) { o.x += Math.cos(a) * 40; o.y += Math.sin(a) * 40; return; }
+    st.bon.splice(st.bon.indexOf(o), 1);
+    st.fly.push({ x: o.x, y: o.y, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340 - 120, r: 0, vr: rnd(-6, 6), t: 0, o });
+    ring.got++; st.blown++;
+    const g = (o.big ? 300 : 100) * ring.got * (ring.crit ? 1.5 : 1);
+    st.score += Math.round(g);
+    st.pop.push({ x: o.x, y: o.y - 16, txt: '+' + Math.round(g), t: 0, c: '#fff' });
+    if (ring.got >= 3) { st.maxMulti = Math.max(st.maxMulti, ring.got); if (ring.got === 3 || ring.got === 5) st.pop.push({ x: W / 2, y: bell().y + 150, txt: ring.got >= 5 ? 'まとめて大成仏！' : 'まとめて成仏！', t: 0, c: '#ff8ad0', big: true }); }
+  }
+
+  // 操作：長押しで引いて、はなしてつく
+  const down = e => { if (st.mode !== 'play' || st.cool > 0 || st.holding) return; if (e) e.preventDefault(); st.holding = true; st.charge = 0; st.holdT = 0; };
+  cv.addEventListener('pointerdown', e => { down(e); try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
+  cv.addEventListener('pointerup', () => { if (st.mode === 'play') release(); });
+  cv.addEventListener('pointercancel', () => { if (st.mode === 'play') release(); });
+  addEventListener('keydown', e => { if (e.key === ' ' && st.mode === 'play') { e.preventDefault(); if (!e.repeat) down(); } });
+  addEventListener('keyup', e => { if (e.key === ' ' && st.mode === 'play') { e.preventDefault(); release(); } });
+
+  function update(dt) {
+    st.t += dt;
+    const p = st.count / GOAL, b = bell();
+    if (st.holding) { st.holdT += dt; st.charge = Math.min(1, st.holdT / 1.15); }
+    st.cool = Math.max(0, st.cool - dt);
+    st.swing = Math.max(0, st.swing - dt * 3.2);
+    st.ring = Math.max(0, st.ring - dt * .8);
+    st.shake = Math.max(0, st.shake - dt * 2.5);
+    st.hurt = Math.max(0, st.hurt - dt * 2);
+    st.spawnT -= dt;
+    if (st.spawnT <= 0 && st.count < GOAL) { spawnBon(); if (p > .4 && Math.random() < .35) spawnBon(); st.spawnT = Math.max(.45, 1.4 - p * 1.0) * rnd(.7, 1.3); }
+    for (const r of st.rings) {
+      r.t += dt; r.r = 20 + (r.maxR - 20) * Math.min(1, r.t / .45);
+      for (const o of st.bon.slice()) if (o.last !== r.id && Math.hypot(o.x - r.x, o.y - r.y) < r.r + (o.big ? 34 : 24)) blow(o, r);
+    }
+    st.rings = st.rings.filter(r => r.t < .8);
+    for (const o of st.bon.slice()) {
+      const a = Math.atan2(b.y - o.y, b.x - o.x);
+      o.x += Math.cos(a) * o.sp * dt + Math.cos(st.t * 2 + o.ph) * 10 * dt;
+      o.y += Math.sin(a) * o.sp * dt + Math.sin(st.t * 2.6 + o.ph) * 12 * dt;
+      o.hit = Math.max(0, o.hit - dt);
+      if (Math.hypot(o.x - b.x, o.y - b.y) < 48) {
+        st.bon.splice(st.bon.indexOf(o), 1);
+        st.heart -= o.big ? 2 : 1; st.hurt = 1; st.shake = .6;
+        st.pop.push({ x: b.x, y: b.y - 70, txt: o.name + 'に負けた…', t: 0, c: '#ff8ad0' });
+        if (st.heart <= 0) { st.heart = 0; over(false); return; }
+      }
+    }
+    for (const f of st.fly) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; f.r += f.vr * dt; }
+    st.fly = st.fly.filter(f => f.t < 1.2);
+    for (const q of st.pop) q.t += dt;
+    st.pop = st.pop.filter(q => q.t < 1.1);
+  }
+
+  function over(ok) {
+    if (st.mode !== 'play') return;
+    st.mode = 'over'; st.cleared = ok; st.overT = 0; st.holding = false;
+    if (ok) { st.bonus = 1000 + st.heart * 400 + st.crit * 20; st.score += st.bonus; for (const o of st.bon) st.fly.push({ x: o.x, y: o.y, vx: rnd(-200, 200), vy: -300, r: 0, vr: rnd(-6, 6), t: 0, o }); st.bon = []; }
+    setTimeout(end, ok ? 2800 : 1600);
+  }
+  function end() {window.__siteOver&&__siteOver();
+    st.mode = 'end';
+    const nb = st.score > best;
+    if (nb) { best = st.score; try { localStorage.setItem('joya_best', best); } catch (e) {} }
+    const title = st.cleared
+      ? (st.heart >= 5 ? '煩悩ゼロの高僧' : st.heart >= 3 ? 'すっきり新年' : 'ぎりぎり解脱')
+      : (st.count >= 80 ? 'あと少しで悟れた' : st.count >= 40 ? '煩悩まみれの修行僧' : '煩悩に完敗');
+    $('ov').innerHTML = `<div class="box"><h2>${st.cleared ? 'あけまして<br>おめでとう！' : '煩悩に負けた…'}</h2>
+      <div class="sub">${st.cleared ? '108回つき終えて、すっきり新年' : `${st.count}回目で心が乱れてしまった`}</div>
+      <div class="big">${st.score.toLocaleString()}</div><div class="rank">${title}${nb ? '　ベスト更新！' : ''}</div>
+      <div class="stats"><div>ついた回数<b>${st.count}回</b></div><div>吹き飛ばした煩悩<b>${st.blown}個</b></div>
+      <div>会心の一打<b>${st.crit}回</b></div><div>ベスト<b>${best.toLocaleString()}</b></div></div>
+      <button class="go" id="again">もう一度つく</button></div>`;
+    $('ov').hidden = false;
+    $('again').onclick = start;
+  }
+
+  // ---- 描画 ----
+  function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+  const SNOW = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), s: .5 + Math.random() * 1.5, v: .02 + Math.random() * .04 }));
+  function drawBg() {
+    const g = cx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0b1230'); g.addColorStop(.7, '#1d2a5a'); g.addColorStop(1, '#2a3566');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // 雪
+    const t = (st.t || 0);
+    cx.fillStyle = 'rgba(255,255,255,.75)';
+    for (const s of SNOW) { const y = ((s.y + t * s.v) % 1) * H, x = (s.x * W + Math.sin(t + s.y * 9) * 8 + W) % W; cx.beginPath(); cx.arc(x, y, s.s, 0, 6.28); cx.fill(); }
+    // 地面の雪
+    cx.fillStyle = '#dfe6f4'; cx.beginPath(); cx.moveTo(0, H - 60); cx.quadraticCurveTo(W * .3, H - 80, W * .6, H - 64); cx.quadraticCurveTo(W * .85, H - 52, W, H - 70); cx.lineTo(W, H); cx.lineTo(0, H); cx.fill();
+  }
+  function drawTower() {
+    const b = bell(), top = b.y - 150;
+    // 鐘楼の柱と屋根
+    cx.fillStyle = '#5a2a1a';
+    cx.fillRect(b.x - 112, top + 10, 12, H - top - 70); cx.fillRect(b.x + 100, top + 10, 12, H - top - 70);
+    cx.fillStyle = '#3a2a2a'; cx.beginPath(); cx.moveTo(b.x - 150, top + 16); cx.quadraticCurveTo(b.x, top - 50, b.x + 150, top + 16); cx.lineTo(b.x + 130, top + 26); cx.lineTo(b.x - 130, top + 26); cx.closePath(); cx.fill();
+    cx.fillStyle = '#f4f6fb'; cx.beginPath(); cx.moveTo(b.x - 150, top + 16); cx.quadraticCurveTo(b.x, top - 50, b.x + 150, top + 16); cx.quadraticCurveTo(b.x, top - 30, b.x - 150, top + 16); cx.fill();
+    cx.fillStyle = '#6a3a22'; cx.fillRect(b.x - 116, top + 24, 232, 10);
+    // 鐘
+    const sw = Math.sin((st.t || 0) * 30) * st.ring * 2.5;
+    cx.save(); cx.translate(b.x + sw, b.y);
+    cx.strokeStyle = '#2a1a12'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(0, -116); cx.lineTo(0, -82); cx.stroke();
+    const bg = cx.createLinearGradient(-50, 0, 50, 0);
+    bg.addColorStop(0, '#3a4a3a'); bg.addColorStop(.45, '#7a8a6a'); bg.addColorStop(1, '#2a3a2a');
+    cx.fillStyle = bg; cx.beginPath();
+    cx.moveTo(-30, -84); cx.quadraticCurveTo(0, -96, 30, -84); cx.lineTo(44, 40); cx.quadraticCurveTo(0, 50, -44, 40); cx.closePath(); cx.fill();
+    cx.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 3; i++) cx.fillRect(-36 + i * 2, -40 + i * 26, 72 - i * 4 + i * 8, 3);
+    cx.fillStyle = 'rgba(255,255,255,.12)'; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { cx.beginPath(); cx.arc(-18 + c * 12, -70 + r * 10, 2.5, 0, 6.28); cx.fill(); }
+    cx.fillStyle = '#c8a050'; cx.beginPath(); cx.arc(-30, 14, 7, 0, 6.28); cx.fill();   // 撞座
+    if (st.hurt > 0) { cx.fillStyle = `rgba(255,80,160,${st.hurt * .35})`; cx.beginPath(); cx.moveTo(-30, -84); cx.quadraticCurveTo(0, -96, 30, -84); cx.lineTo(44, 40); cx.quadraticCurveTo(0, 50, -44, 40); cx.closePath(); cx.fill(); }
+    cx.restore();
+  }
+  function drawLogAndMonk() {
+    const b = bell(), pull = st.holding ? st.charge : 0, hit = st.swing;
+    // 撞木：引くと左へ、はなすと鐘へ
+    const off = -pull * 70 + (hit > .7 ? (1 - hit) * 0 : 0) - (hit > 0 ? Math.sin(hit * Math.PI) * -6 : 0);
+    const lx = b.x - 112 + off, ly = b.y + 14;
+    cx.strokeStyle = '#d8c8a0'; cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(lx + 20, b.y - 116); cx.lineTo(lx + 20, ly - 6); cx.moveTo(lx + 66, b.y - 116); cx.lineTo(lx + 66, ly - 6); cx.stroke();
+    cx.fillStyle = '#b08850'; rr(lx, ly - 8, 80, 16, 8); cx.fill();
+    cx.fillStyle = '#8a6a3a'; cx.fillRect(lx + 76, ly - 8, 4, 16);
+    // お坊さん（綱を持つ）
+    const mx = lx - 26 - pull * 10, my = H - 86;
+    cx.strokeStyle = '#e8d8b0'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(lx + 2, ly); cx.quadraticCurveTo(mx + 10, ly + 30, mx + 12, my - 44); cx.stroke();
+    cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.ellipse(mx, my + 4, 24, 6, 0, 0, 6.28); cx.fill();
+    cx.fillStyle = '#2a2a3a'; rr(mx - 20, my - 52, 40, 56, 14); cx.fill();
+    cx.fillStyle = '#c8a050'; cx.beginPath(); cx.moveTo(mx - 20, my - 46); cx.lineTo(mx + 16, my - 6); cx.lineTo(mx + 20, my - 14); cx.lineTo(mx - 14, my - 52); cx.fill();
+    cx.fillStyle = '#f2d0b0'; cx.beginPath(); cx.arc(mx, my - 66, 15, 0, 6.28); cx.fill();
+    cx.strokeStyle = '#2a1a12'; cx.lineWidth = 1.6; cx.lineCap = 'round';
+    if (pull > .3) { cx.beginPath(); cx.moveTo(mx - 7, my - 68); cx.lineTo(mx - 2, my - 66); cx.moveTo(mx + 7, my - 68); cx.lineTo(mx + 2, my - 66); cx.stroke(); }
+    else { cx.beginPath(); cx.arc(mx - 5, my - 67, 2.5, 0, Math.PI); cx.arc(mx + 5, my - 67, 2.5, 0, Math.PI); cx.stroke(); }
+    cx.beginPath(); cx.arc(mx, my - 59, 3, 0, Math.PI); cx.stroke(); cx.lineCap = 'butt';
+    cx.fillStyle = '#f2d0b0'; cx.beginPath(); cx.arc(mx + 12, my - 40, 5, 0, 6.28); cx.fill();
+  }
+  function drawCharge() {
+    if (!st.holding) return;
+    const b = bell(), r = 70, a0 = Math.PI * .75, a1 = Math.PI * 2.25, span = a1 - a0;
+    cx.lineWidth = 10; cx.lineCap = 'round';
+    cx.strokeStyle = 'rgba(255,255,255,.2)'; cx.beginPath(); cx.arc(b.x, b.y + 150, r, a0, a1); cx.stroke();
+    cx.strokeStyle = 'rgba(255,210,60,.55)'; cx.beginPath(); cx.arc(b.x, b.y + 150, r, a0 + span * SWEET[0], a0 + span * SWEET[1]); cx.stroke();
+    const inS = st.charge >= SWEET[0] && st.charge <= SWEET[1];
+    cx.strokeStyle = inS ? '#ffd23c' : st.charge > SWEET[1] ? '#ff7a5a' : '#fff';
+    cx.beginPath(); cx.arc(b.x, b.y + 150, r, a0, a0 + span * Math.max(.01, st.charge)); cx.stroke();
+    cx.lineCap = 'butt';
+    cx.fillStyle = '#fff'; cx.font = '800 13px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center';
+    cx.fillText(inS ? 'いまだ！' : st.charge > SWEET[1] ? '力みすぎ' : '引いて…', b.x, b.y + 156);
+  }
+  function drawBon(o, x, y, rot, alpha) {
+    cx.save(); cx.translate(x, y); cx.rotate(rot || 0); cx.globalAlpha = alpha == null ? 1 : alpha;
+    const fs = o.big ? 14 : 12;
+    cx.font = `800 ${fs}px "M PLUS Rounded 1c",sans-serif`;
+    const w = cx.measureText(o.name).width + 22, h = o.big ? 34 : 28;
+    const col = o.big ? '#7a1a5a' : '#5a2a8a';
+    // ツノ
+    cx.fillStyle = col; cx.beginPath(); cx.moveTo(-w / 2 + 8, -h / 2 + 4); cx.lineTo(-w / 2 + 4, -h / 2 - 9); cx.lineTo(-w / 2 + 16, -h / 2 + 2); cx.fill();
+    cx.beginPath(); cx.moveTo(w / 2 - 8, -h / 2 + 4); cx.lineTo(w / 2 - 4, -h / 2 - 9); cx.lineTo(w / 2 - 16, -h / 2 + 2); cx.fill();
+    cx.shadowColor = o.big ? '#ff4ab0' : '#b06aff'; cx.shadowBlur = 10;
+    rr(-w / 2, -h / 2, w, h, h / 2); cx.fillStyle = col; cx.fill(); cx.shadowBlur = 0;
+    if (o.hit > 0) { cx.fillStyle = 'rgba(255,255,255,.6)'; cx.fill(); }
+    cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 1.5; cx.stroke();
+    cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(o.name, 0, fs * .36);
+    if (o.big && o.hp > 1) { cx.fillStyle = '#ffd23c'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif'; cx.fillText('しぶとい', 0, -h / 2 - 4); }
+    cx.restore(); cx.globalAlpha = 1;
+  }
+  function hud() {
+    cx.fillStyle = 'rgba(6,8,24,.85)'; cx.fillRect(0, 0, W, 52);
+    cx.textAlign = 'left'; cx.fillStyle = '#b8c0e0'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif';
+    cx.fillText('スコア', 12, 16); cx.fillText('ついた回数', 132, 16); cx.fillText('心のゆとり', 246, 16);
+    cx.fillStyle = '#fff'; cx.font = '400 22px "Dela Gothic One",sans-serif';
+    cx.fillText((st.score || 0).toLocaleString(), 12, 42);
+    cx.fillText((st.count || 0) + '', 132, 42);
+    const cw = cx.measureText((st.count || 0) + '').width; cx.font = '400 13px "Dela Gothic One",sans-serif'; cx.fillStyle = '#b8c0e0'; cx.fillText('/108', 134 + cw, 42);
+    const hh = st.heart == null ? HEART : st.heart;
+    for (let i = 0; i < HEART; i++) {
+      const x = 254 + i * 19, y = 34;
+      cx.fillStyle = i < hh ? '#ffd23c' : 'rgba(255,255,255,.18)';
+      cx.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, r = k % 2 ? 4 : 8; cx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } cx.closePath(); cx.fill();
+    }
+    // 進み具合
+    cx.fillStyle = 'rgba(255,255,255,.12)'; cx.fillRect(0, 52, W, 4);
+    cx.fillStyle = '#ffd23c'; cx.fillRect(0, 52, W * Math.min(1, (st.count || 0) / GOAL), 4);
+  }
+  function draw() {
+    const sh = st.shake ? (Math.random() - .5) * st.shake * 10 : 0;
+    cx.save(); cx.translate(sh, sh * .5);
+    drawBg(); drawTower();
+    if (st.mode === 'title') {
+      st.t = (st.t || 0) + .016;
+      drawLogAndMonk();
+      const b = bell(), demo = [['スマホ', -110, -40], ['二度寝', 100, 60], ['ポテチ', -90, 120], ['課金', 120, -90]];
+      for (const [n, dx, dy] of demo) drawBon({ name: n, big: false, hp: 1, hit: 0 }, b.x + dx + Math.sin(st.t * 2 + dx) * 6, b.y + dy + Math.cos(st.t * 2.4 + dy) * 6);
+      cx.restore(); hud(); return;
+    }
+    for (const r of st.rings) {
+      const k = r.t / .8;
+      cx.strokeStyle = r.crit ? `rgba(255,210,60,${1 - k})` : `rgba(200,220,255,${.9 * (1 - k)})`;
+      cx.lineWidth = r.crit ? 8 : 5; cx.beginPath(); cx.arc(r.x, r.y, r.r, 0, 6.28); cx.stroke();
+      cx.lineWidth = 2; cx.beginPath(); cx.arc(r.x, r.y, r.r * .8, 0, 6.28); cx.stroke();
+    }
+    drawLogAndMonk();
+    for (const o of st.bon) drawBon(o, o.x, o.y);
+    for (const f of st.fly) drawBon(f.o, f.x, f.y, f.r, Math.max(0, 1 - f.t / 1.2));
+    drawCharge();
+    cx.restore();
+    for (const q of st.pop) {
+      cx.globalAlpha = Math.max(0, 1 - q.t / 1.1); cx.textAlign = 'center';
+      cx.font = q.big ? '400 24px "Dela Gothic One",sans-serif' : '800 15px "M PLUS Rounded 1c",sans-serif';
+      cx.lineWidth = 4; cx.strokeStyle = '#1a1030'; cx.strokeText(q.txt, q.x, q.y - q.t * 26, W - 16); cx.fillStyle = q.c; cx.fillText(q.txt, q.x, q.y - q.t * 26, W - 16);
+      cx.globalAlpha = 1;
+    }
+    if (st.mode === 'play' && st.count === 0 && !st.holding) {
+      cx.globalAlpha = .6 + .4 * Math.sin(st.t * 5); cx.fillStyle = '#fff'; cx.font = '800 15px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center';
+      cx.fillText('画面を長押しして、はなすと鐘をつくよ', W / 2, H - 24); cx.globalAlpha = 1;
+    }
+    hud();
+    if (st.mode === 'over') {
+      st.overT = (st.overT || 0) + .016;
+      cx.fillStyle = st.cleared ? `rgba(255,240,200,${Math.min(.35, st.overT * .3)})` : 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, W, H);
+      cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#1a1030'; cx.font = '400 30px "Dela Gothic One",sans-serif';
+      const t = st.cleared ? 'ゴォーーン…' : '煩悩に負けた…';
+      cx.fillStyle = '#ffd23c'; cx.strokeText(t, W / 2, H * .3, W - 20); cx.fillText(t, W / 2, H * .3, W - 20);
+      if (st.cleared && st.overT > 1) { cx.font = '400 22px "Dela Gothic One",sans-serif'; cx.fillStyle = '#fff'; const s = '108回達成 +' + st.bonus.toLocaleString(); cx.strokeText(s, W / 2, H * .3 + 42, W - 20); cx.fillText(s, W / 2, H * .3 + 42, W - 20); }
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, (now - lt) / 1000); lt = now;
+    if (st.mode === 'play' || st.mode === 'over') { if (st.mode === 'play') update(dt); else { st.t += dt; for (const f of st.fly) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; f.r += f.vr * dt; } st.fly = st.fly.filter(f => f.t < 1.2); } }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  fit();
+  $('go').addEventListener('click', start);
+  requestAnimationFrame(t => { lt = t; loop(t); });
+window.__siteScore=()=>{try{return Math.round(st.score)}catch(e){return 0}};
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="joya" data-retry="#again" data-delay="60" data-pause="top:64px;right:10px"></script>
+</body>
+</html>
