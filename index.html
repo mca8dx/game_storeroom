@@ -247,6 +247,7 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     © 2026 ミニゲーム保管庫
   </footer>
 </div>
+<script id="recoweeks" type="application/json">{"2972": "bugyo", "2973": "osouji", "2974": "cupnige", "2975": "pinrun", "2976": "knock", "2977": "urinal", "2978": "honya", "2979": "danro", "2980": "joya", "2981": "kaki", "2982": "pinrun", "2983": "pictogram"}</script>
 <script id="catalog" type="application/json">[{"id": "tennis4", "title": "ジジイ銃撃戦テニス4", "unit": "", "reco": false}, {"id": "tennis3", "title": "ジジイ銃撃戦テニス3", "unit": "", "reco": false}, {"id": "tennis2", "title": "ジジイ銃撃戦テニス2", "unit": "", "reco": false}, {"id": "futsal", "title": "ジジイ銃撃戦フットサル", "unit": "", "reco": false}, {"id": "tennis1", "title": "ジジイ銃撃戦テニス", "unit": "", "reco": false}, {"id": "keshou", "title": "お肌うるおい大作戦", "unit": "", "reco": false}, {"id": "joya", "title": "除夜の鐘", "unit": "", "reco": true}, {"id": "osouji", "title": "大晦日お掃除ラッシュ", "unit": "", "reco": true}, {"id": "danro", "title": "暖炉の火番", "unit": "", "reco": true}, {"id": "knock", "title": "千本ノックばあちゃん", "unit": "", "reco": true}, {"id": "shoten", "title": "商店街駆け抜けて", "unit": "", "reco": true}, {"id": "honya", "title": "本屋の品出し", "unit": "", "reco": true}, {"id": "pinrun", "title": "ピンの意地", "unit": "sec", "reco": true}, {"id": "cupnige", "title": "カップの意地", "unit": "sec", "reco": true}, {"id": "bugyo", "title": "焼肉奉行", "unit": "", "reco": true}, {"id": "kaki", "title": "牡蠣むき早対決", "unit": "", "reco": true}, {"id": "pictogram", "title": "ピクトグラム仕分け", "unit": "", "reco": true}, {"id": "urinal", "title": "的を狙え 小便器チャレンジ", "unit": "", "reco": true}]</script>
 <script>
 {
@@ -269,7 +270,9 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
       let x = Math.imul(round + 1, 2654435761) >>> 0;
       const order = pool.slice();
       for (let i = order.length - 1; i > 0; i--) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-      const id = order[week % pool.length];
+      let id = order[week % pool.length];
+      // 予定表にその週が決まっていれば、そちらを使う（新作を出しても変わらない）
+      try { const fixed = JSON.parse(document.getElementById('recoweeks').textContent)[week]; if (fixed && all.some(g => g.id === fixed)) id = fixed; } catch (e) {}
       const src = document.querySelector('#ggrid .card[href="games/' + id + '/index.html"]');
       if (src) {
         const c = src.cloneNode(true); c.hidden = false; c.classList.add('big');

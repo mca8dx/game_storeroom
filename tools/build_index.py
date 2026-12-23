@@ -65,8 +65,27 @@ start = src.index('  <section class="news"') if 'class="news"' in src else src.i
 end = src.index('  <footer>')
 src = src[:start] + body + src[end:]
 # ジャンル切り替えの小さなスクリプト
+# 今週のおすすめの予定表：ビルドのたびに先の週まで決めておき、一度決めた週は二度と変えない
+# （新作を出して候補が増えても、その週のおすすめは変わらない）
+import time, random
+def _week(ms): return (ms + 9 * 3600 * 1000 - 4 * 86400 * 1000) // (7 * 86400 * 1000)
+_pool = sorted(g['id'] for g in cat['games'] if not g.get('series') and g.get('badge') != 'NEW')
+_sched = {int(k): v for k, v in cat.get('reco_weeks', {}).items()}
+_now = _week(int(time.time() * 1000))
+for _w in range(_now, _now + 12):
+    if _w in _sched or not _pool: continue
+    _recent = [_sched.get(_w - i) for i in range(1, 5)]
+    _cand = [i for i in _pool if i not in _recent] or _pool
+    _sched[_w] = random.Random(_w).choice(_cand)
+_sched = {k: v for k, v in _sched.items() if k >= _now - 8}
+cat['reco_weeks'] = {str(k): v for k, v in sorted(_sched.items())}
+_raw = json.loads((root / 'tools/catalog.json').read_text(encoding='utf-8'))   # 書き戻すのは予定表だけ
+_raw['reco_weeks'] = cat['reco_weeks']
+(root / 'tools/catalog.json').write_text(json.dumps(_raw, ensure_ascii=False, indent=2), encoding='utf-8')
+reco_json = json.dumps(cat['reco_weeks'], ensure_ascii=False)
 data = json.dumps([{'id': g['id'], 'title': g['title'], 'unit': g.get('unit', ''), 'reco': not g.get('series') and g.get('badge') != 'NEW'} for g in cat['games']], ensure_ascii=False)
-js = '''<script id="catalog" type="application/json">''' + data + '''</script>
+js = '''<script id="recoweeks" type="application/json">''' + reco_json + '''</script>
+<script id="catalog" type="application/json">''' + data + '''</script>
 <script>
 {
   // ジャンル切り替え
@@ -88,7 +107,9 @@ js = '''<script id="catalog" type="application/json">''' + data + '''</script>
       let x = Math.imul(round + 1, 2654435761) >>> 0;
       const order = pool.slice();
       for (let i = order.length - 1; i > 0; i--) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-      const id = order[week % pool.length];
+      let id = order[week % pool.length];
+      // 予定表にその週が決まっていれば、そちらを使う（新作を出しても変わらない）
+      try { const fixed = JSON.parse(document.getElementById('recoweeks').textContent)[week]; if (fixed && all.some(g => g.id === fixed)) id = fixed; } catch (e) {}
       const src = document.querySelector('#ggrid .card[href="games/' + id + '/index.html"]');
       if (src) {
         const c = src.cloneNode(true); c.hidden = false; c.classList.add('big');
@@ -128,6 +149,7 @@ js = '''<script id="catalog" type="application/json">''' + data + '''</script>
 }
 </script>
 '''
+src = re.sub(r'<script id="recoweeks".*?</script>\n', '', src, flags=re.S)
 src = re.sub(r'<script id="catalog".*?</script>\n<script>\n\{\n  // ジャンル切り替え.*?</script>\n', '', src, flags=re.S)
 src = re.sub(r'<script>\n\{\n  const tabs = document\.querySelectorAll\(\'#genre \.tab\'\).*?</script>\n', '', src, flags=re.S)
 src = src.replace('</body>', js + '</body>', 1)
