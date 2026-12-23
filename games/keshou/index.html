@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>お肌うるおい大作戦 ｜ ミニゲーム保管庫</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="description" content="冬の乾燥がひどすぎる。化粧水をパシャパシャ塗っても追いつかない。最終手段は…飲む！？お腹をこわさない程度に、うるおいを守りきれ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1a12;--paper:#fff8ee;--yel:#ffd23c;--red:#c8324a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#f6e6ee;color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;overflow:hidden;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(60,30,50,.5);padding:16px}
+.ov[hidden]{display:none}
+.box{width:min(92%,350px);background:var(--paper);color:var(--ink);border-radius:20px;padding:20px 18px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.35);max-height:94%;overflow:auto}
+.box h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:34px;line-height:1.15;color:#d0457a}
+.box .sub{font-size:13px;color:#7a6a58;margin:4px 0 8px}
+.box h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:26px;line-height:1.2;color:#d0457a}
+.box p{font-weight:500;font-size:13px;line-height:1.65;margin:6px 0}
+.box .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:46px;line-height:1.1;margin-top:4px}
+.how{text-align:left;background:#fbe8f0;border-radius:12px;padding:8px 12px;margin:8px 0}
+.how div{font-size:12px;line-height:1.75;font-weight:500}
+.how b{display:inline-block;min-width:7.5em}
+.note{font-size:11px!important;color:#9a7a8a}
+.rank{font-size:15px;color:#7a6a58}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.stats div{background:#fbe8f0;border-radius:10px;padding:6px 4px;font-size:12px;color:#7a6a58}
+.stats b{display:block;font-size:20px;color:var(--ink)}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px 0;margin-top:10px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;
+  background:var(--yel);color:#3a2a00;box-shadow:0 4px 0 #c99a00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a00}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6426824901351916"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="ov" id="ov">
+    <div class="box">
+      <h1>お肌うるおい<br>大作戦</h1>
+      <div class="sub">塗っても塗っても追いつかない</div>
+      <p>この冬の乾燥は異常だ。顔じゅうがカサカサになっていく。<br>化粧水をパシャパシャ塗って、うるおいを守りきれ。<br>どうしても追いつかないときの最終手段は……飲む。</p>
+      <div class="how">
+        <div><b>顔をタップ</b>化粧水をパシャッと塗る</div>
+        <div><b>ゴクゴク長押し</b>顔全体が一気にうるおう</div>
+        <div><b>ただし</b>飲みすぎるとお腹ゲージが満タンになって終わり</div>
+        <div><b>どこか1か所でも</b>カラカラのままだとひび割れる。3回で終わり</div>
+      </div>
+      <p class="note">※ゲームの中だけの話です。化粧水は飲み物ではありません。</p>
+      <button class="go" id="go">うるおいスタート</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W = 360, H = 640, sc = 1, dpr = 1;
+  function fit() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    sc = r.width / W; H = r.height / sc;
+    cx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+  }
+  addEventListener('resize', fit);
+
+  // 顔の中心と大きさ
+  const FACE = () => ({ x: W / 2, y: Math.min(H * .42, 300), r: Math.min(130, W * .36) });
+  // 顔のパーツ（うるおいを管理する5か所）。位置は顔の半径に対する割合
+  const ZONES = [
+    { id: 'forehead', name: 'おでこ', dx: 0, dy: -.62, rx: .52, ry: .22 },
+    { id: 'cheekL', name: '左ほほ', dx: -.56, dy: .18, rx: .26, ry: .26 },
+    { id: 'cheekR', name: '右ほほ', dx: .56, dy: .18, rx: .26, ry: .26 },
+    { id: 'nose', name: '鼻', dx: 0, dy: .08, rx: .16, ry: .2 },
+    { id: 'chin', name: 'あご', dx: 0, dy: .72, rx: .3, ry: .16 },
+  ];
+  const DRINK = () => ({ x: W - 118, y: H - 98, w: 106, h: 74 });
+
+  let st = { mode: 'title' }, best = 0, lt = 0;
+  try { best = +localStorage.getItem('keshou_best') || 0; } catch (e) {}
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function start() {window.__siteStart&&__siteStart();
+    st = { mode: 'play', t: 0, score: 0, z: ZONES.map(z => ({ ...z, m: 80, dry: 1, zeroT: 0, flash: 0 })), belly: 0, drinking: false,
+           cracks: 0, pats: 0, gulps: 0, splash: [], pop: [], wind: null, windT: rnd(9, 13), dryBoost: 1, shake: 0, bellyWarn: 0 };
+    $('ov').hidden = true; lt = performance.now();
+  }
+  function zonePos(z) { const f = FACE(); return { x: f.x + z.dx * f.r, y: f.y + z.dy * f.r, rx: z.rx * f.r, ry: z.ry * f.r }; }
+  function pat(z, x, y) {
+    z.m = Math.min(100, z.m + 16); z.flash = .25; st.pats++;
+    st.score += 10;
+    for (let i = 0; i < 6; i++) st.splash.push({ x: x + rnd(-10, 10), y: y + rnd(-8, 8), vx: rnd(-90, 90), vy: rnd(-120, -30), t: 0 });
+    if (Math.random() < .35) st.pop.push({ x, y: y - 16, txt: ['パシャ！', 'ペチッ', 'パン！'][Math.floor(Math.random() * 3)], t: 0, c: '#3a8ad0' });
+  }
+
+  // 操作
+  const toLocal = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / sc, (e.clientY - r.top) / sc]; };
+  const inR = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  let drinkId = null;
+  cv.addEventListener('pointerdown', e => {
+    if (st.mode !== 'play') return;
+    e.preventDefault();
+    const [x, y] = toLocal(e);
+    if (inR(x, y, DRINK())) { st.drinking = true; drinkId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (er) {} return; }
+    // 一番近いパーツに塗る
+    let bestZ = null, bd = 1e9;
+    for (const z of st.z) { const p = zonePos(z); const d = Math.hypot((x - p.x) / (p.rx + 18), (y - p.y) / (p.ry + 18)); if (d < 1 && d < bd) { bd = d; bestZ = z; } }
+    if (!bestZ) { const f = FACE(); if (Math.hypot(x - f.x, y - f.y) < f.r) { for (const z of st.z) { const p = zonePos(z); const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; bestZ = z; } } } }
+    if (bestZ) pat(bestZ, x, y);
+  });
+  const up = e => { if (e.pointerId === drinkId) { st.drinking = false; drinkId = null; } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  addEventListener('keydown', e => { if (st.mode === 'play' && e.key === ' ') { e.preventDefault(); st.drinking = true; } });
+  addEventListener('keyup', e => { if (e.key === ' ') st.drinking = false; });
+
+  function update(dt) {
+    st.t += dt;
+    const lv = 1 + st.t / 35;   // 時間とともに乾燥が激しくなる
+    // 北風・エアコン直撃
+    st.windT -= dt;
+    if (!st.wind && st.windT <= 0) {
+      const k = Math.random();
+      st.wind = k < .5 ? { kind: 'north', t: 3.2, name: '北風ビュー！' } : { kind: k < .75 ? 'acL' : 'acR', t: 3.6, name: 'エアコン直撃！' };
+      st.pop.push({ x: W / 2, y: 92, txt: st.wind.name, t: 0, c: '#3a6ad6', big: true }); st.shake = .4;
+    }
+    if (st.wind) { st.wind.t -= dt; if (st.wind.t <= 0) { st.wind = null; st.windT = rnd(7, 11) / Math.min(2, lv * .8); } }
+    for (const z of st.z) {
+      let r = (5.5 + (z.id === 'nose' ? 1 : 0)) * lv;
+      if (st.wind) {
+        if (st.wind.kind === 'north') r *= 2.3;
+        else if ((st.wind.kind === 'acL' && z.dx < 0) || (st.wind.kind === 'acR' && z.dx > 0)) r *= 3.4;
+      }
+      z.m = Math.max(0, z.m - r * dt * rnd(.7, 1.3));
+      z.flash = Math.max(0, z.flash - dt);
+      if (st.drinking) z.m = Math.min(100, z.m + 48 * dt);
+      if (z.m <= 0) {
+        z.zeroT += dt;
+        if (z.zeroT > 1.4) {
+          z.zeroT = 0; z.m = 35; st.cracks++; st.shake = .8;
+          st.pop.push({ x: zonePos(z).x, y: zonePos(z).y, txt: z.name + 'がひび割れた！', t: 0, c: '#d0457a', big: true });
+          if (st.cracks >= 3) { over('crack'); return; }
+        }
+      } else z.zeroT = 0;
+    }
+    // 飲む：一気にうるおうが、お腹ゲージがたまる
+    if (st.drinking) {
+      st.belly += 30 * dt; st.gulps += dt;
+      if (Math.random() < dt * 6) st.pop.push({ x: W / 2 + rnd(-30, 30), y: FACE().y + FACE().r * .5, txt: 'ゴクッ', t: 0, c: '#6a3a8a' });
+      if (st.belly >= 100) { st.belly = 100; over('belly'); return; }
+    } else st.belly = Math.max(0, st.belly - 7 * dt);
+    st.bellyWarn = st.belly > 70 ? st.bellyWarn + dt : 0;
+    // 点数：顔全体のうるおいが高いほどたまる
+    const avg = st.z.reduce((s, z) => s + z.m, 0) / st.z.length;
+    st.avg = avg;
+    st.score += dt * (avg / 100) * 40 * lv;
+    for (const s of st.splash) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 500 * dt; }
+    st.splash = st.splash.filter(s => s.t < .5);
+    for (const q of st.pop) q.t += dt;
+    st.pop = st.pop.filter(q => q.t < 1.1);
+    st.shake = Math.max(0, st.shake - dt * 2);
+  }
+
+  function over(why) {
+    if (st.mode !== 'play') return;
+    st.mode = 'over'; st.why = why; st.drinking = false; st.score = Math.round(st.score);
+    setTimeout(end, 1700);
+  }
+  function end() {window.__siteOver&&__siteOver();
+    st.mode = 'end';
+    const nb = st.score > best;
+    if (nb) { best = st.score; try { localStorage.setItem('keshou_best', best); } catch (e) {} }
+    const sec = Math.floor(st.t);
+    const title = sec >= 120 ? 'うるおいの神' : sec >= 80 ? 'しっとり職人' : sec >= 50 ? 'もちもち肌の人' : sec >= 25 ? 'まだカサカサ' : '冬に負けた肌';
+    const head = st.why === 'belly' ? 'お腹が<br>ピーピー…' : '顔がひび割れ<br>だらけ…';
+    const sub = st.why === 'belly' ? '化粧水は飲み物じゃなかった' : '冬の乾燥に負けてしまった';
+    $('ov').innerHTML = `<div class="box"><h2>${head}</h2><div class="sub">${sub}</div>
+      <div class="big">${st.score.toLocaleString()}</div><div class="rank">${title}${nb ? '　ベスト更新！' : ''}</div>
+      <div class="stats"><div>耐えた時間<b>${sec}秒</b></div><div>パシャパシャ<b>${st.pats}回</b></div>
+      <div>ゴクゴクした時間<b>${st.gulps.toFixed(1)}秒</b></div><div>ベスト<b>${best.toLocaleString()}</b></div></div>
+      <p class="note">※化粧水は顔に。のどが渇いたら水を飲もう。</p>
+      <button class="go" id="again">もう一回うるおう</button></div>`;
+    $('ov').hidden = false;
+    $('again').onclick = start;
+  }
+
+  // ---- 描画 ----
+  function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+  function mix(a, b, k) { return a.map((v, i) => Math.round(v + (b[i] - v) * k)); }
+  function drawBg() {
+    const g = cx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#fbeef4'); g.addColorStop(1, '#f0d8e4');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // 洗面台の鏡のふち
+    const f = FACE();
+    cx.fillStyle = '#e0c4d2'; rr(16, f.y - f.r - 50, W - 32, f.r * 2 + 96, 30); cx.fill();
+    cx.fillStyle = '#eaf4fb'; rr(26, f.y - f.r - 40, W - 52, f.r * 2 + 76, 24); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.6)'; cx.beginPath(); cx.moveTo(40, f.y - f.r - 30); cx.lineTo(90, f.y - f.r - 30); cx.lineTo(40, f.y - f.r + 30); cx.fill();
+    // 風
+    if (st.wind) {
+      const t = st.t || 0;
+      cx.strokeStyle = 'rgba(120,170,230,.7)'; cx.lineWidth = 3;
+      for (let i = 0; i < 6; i++) {
+        const y = f.y - f.r + i * f.r * .4, o = (t * 260 + i * 70) % (W + 120) - 60;
+        const fromL = st.wind.kind === 'acL' || (st.wind.kind === 'north' && i % 2);
+        const x = fromL ? o : W - o;
+        cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + (fromL ? 30 : -30), y - 10, x + (fromL ? 60 : -60), y); cx.stroke();
+      }
+    }
+  }
+  function drawFace() {
+    const f = FACE(), z = st.z || ZONES.map(z => ({ ...z, m: 80, flash: 0 }));
+    const avg = z.reduce((s, q) => s + q.m, 0) / z.length / 100;
+    // 髪（タオルを巻いたお風呂上がり）
+    cx.fillStyle = '#5a3a2a'; cx.beginPath(); cx.ellipse(f.x, f.y - f.r * .2, f.r * 1.1, f.r * 1.15, 0, 0, 6.28); cx.fill();
+    // 顔
+    const skin = mix([236, 214, 200], [255, 214, 198], avg);
+    cx.fillStyle = `rgb(${skin})`; cx.beginPath(); cx.ellipse(f.x, f.y, f.r * .95, f.r, 0, 0, 6.28); cx.fill();
+    // タオル
+    cx.fillStyle = '#ffffff'; cx.beginPath(); cx.ellipse(f.x, f.y - f.r * .92, f.r * 1.05, f.r * .42, 0, Math.PI, 0); cx.fill();
+    cx.fillRect(f.x - f.r * 1.05, f.y - f.r * .93, f.r * 2.1, f.r * .12);
+    cx.strokeStyle = '#f0c8d8'; cx.lineWidth = 3; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(f.x - f.r * .8 + i * f.r * .5, f.y - f.r * 1.25); cx.lineTo(f.x - f.r * .7 + i * f.r * .5, f.y - f.r * .85); cx.stroke(); }
+    // パーツごとのうるおい
+    for (const q of z) {
+      const p = zonePos(q), k = q.m / 100;
+      if (k > .55) {
+        // つやつや：ハイライト
+        cx.fillStyle = `rgba(255,255,255,${(k - .55) * .9})`; cx.beginPath(); cx.ellipse(p.x - p.rx * .2, p.y - p.ry * .25, p.rx * .45, p.ry * .3, -.3, 0, 6.28); cx.fill();
+        if (q.id === 'cheekL' || q.id === 'cheekR') { cx.fillStyle = `rgba(255,120,140,${(k - .55) * .5})`; cx.beginPath(); cx.ellipse(p.x, p.y + p.ry * .2, p.rx * .7, p.ry * .5, 0, 0, 6.28); cx.fill(); }
+      } else {
+        // カサカサ：白い粉とひび
+        const d = 1 - k / .55;
+        cx.fillStyle = `rgba(250,245,235,${d * .85})`;
+        for (let i = 0; i < 10; i++) { const a = i * 2.39, rr2 = (i % 5) / 5; cx.beginPath(); cx.arc(p.x + Math.cos(a) * p.rx * rr2, p.y + Math.sin(a) * p.ry * rr2, 2 + d * 3, 0, 6.28); cx.fill(); }
+        if (d > .5) {
+          cx.strokeStyle = `rgba(150,90,70,${(d - .5) * 1.6})`; cx.lineWidth = 1.5;
+          cx.beginPath(); cx.moveTo(p.x - p.rx * .6, p.y - p.ry * .2); cx.lineTo(p.x - p.rx * .1, p.y + p.ry * .1); cx.lineTo(p.x + p.rx * .2, p.y - p.ry * .3); cx.lineTo(p.x + p.rx * .6, p.y + p.ry * .2); cx.stroke();
+        }
+      }
+      if (q.flash > 0) { cx.fillStyle = `rgba(160,210,255,${q.flash * 2})`; cx.beginPath(); cx.ellipse(p.x, p.y, p.rx + 6, p.ry + 6, 0, 0, 6.28); cx.fill(); }
+      if (q.m < 25 && st.mode === 'play') {
+        cx.strokeStyle = Math.floor(st.t * 6) % 2 ? '#d0457a' : 'rgba(208,69,122,.3)'; cx.lineWidth = 2.5; cx.setLineDash([5, 4]);
+        cx.beginPath(); cx.ellipse(p.x, p.y, p.rx + 8, p.ry + 8, 0, 0, 6.28); cx.stroke(); cx.setLineDash([]);
+      }
+    }
+    // 目・口
+    const dr = st.drinking, sad = avg < .35, t = st.t || 0;
+    cx.strokeStyle = '#2a1a12'; cx.fillStyle = '#2a1a12'; cx.lineWidth = 3; cx.lineCap = 'round';
+    for (const s of [-1, 1]) {
+      const ex = f.x + s * f.r * .36, ey = f.y - f.r * .22;
+      if (dr) { cx.beginPath(); cx.moveTo(ex - 9, ey - 4); cx.lineTo(ex + 9, ey); cx.lineTo(ex - 9, ey + 4); cx.stroke(); }
+      else if (sad) { cx.beginPath(); cx.moveTo(ex - 9, ey + 3); cx.lineTo(ex + 9, ey - 3); cx.stroke(); }
+      else { cx.beginPath(); cx.arc(ex, ey, 6, 0, 6.28); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(ex + 2, ey - 2, 2, 0, 6.28); cx.fill(); cx.fillStyle = '#2a1a12'; }
+    }
+    const my = f.y + f.r * .42;
+    if (dr) {
+      // ボトルをくわえる
+      cx.fillStyle = '#7a3a5a'; cx.beginPath(); cx.ellipse(f.x, my, 12, 10, 0, 0, 6.28); cx.fill();
+      cx.save(); cx.translate(f.x + 8, my + 4); cx.rotate(-.9 + Math.sin(t * 12) * .05);
+      cx.fillStyle = '#cfe6f8'; rr(0, -12, 70, 24, 8); cx.fill(); cx.fillStyle = '#e8a0c0'; cx.fillRect(18, -12, 26, 24);
+      cx.fillStyle = '#fff'; cx.font = '800 8px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'center'; cx.save(); cx.translate(31, 0); cx.fillText('化粧水', 0, 3); cx.restore();
+      cx.fillStyle = '#b0b8c0'; rr(-8, -6, 10, 12, 3); cx.fill();
+      cx.restore();
+    } else if (sad) { cx.beginPath(); cx.arc(f.x, my + 10, 12, Math.PI * 1.15, Math.PI * 1.85); cx.stroke(); }
+    else { cx.beginPath(); cx.arc(f.x, my - 4, 12, Math.PI * .15, Math.PI * .85); cx.stroke(); }
+    cx.lineCap = 'butt';
+    // お腹ゲージが高いと顔色が青くなる
+    if (st.belly > 50) { cx.fillStyle = `rgba(90,140,200,${(st.belly - 50) / 50 * .35})`; cx.beginPath(); cx.ellipse(f.x, f.y + f.r * .35, f.r * .8, f.r * .5, 0, 0, 6.28); cx.fill(); }
+  }
+  function drawBottom() {
+    // うるおい度・お腹ゲージ
+    const y = H - 110, w = W - 150;
+    cx.fillStyle = 'rgba(255,255,255,.85)'; rr(12, y, w, 86, 14); cx.fill();
+    cx.fillStyle = '#7a6a58'; cx.font = '800 11px "M PLUS Rounded 1c",sans-serif'; cx.textAlign = 'left';
+    cx.fillText('うるおい', 22, y + 20); cx.fillText('お腹', 22, y + 58);
+    const bx = 76, bw = w - bx - 2;
+    const avg = (st.avg == null ? 80 : st.avg) / 100;
+    cx.fillStyle = '#e8dce4'; rr(bx, y + 10, bw, 14, 7); cx.fill();
+    cx.fillStyle = avg > .5 ? '#3ab0e0' : avg > .25 ? '#e8a030' : '#d0457a'; rr(bx, y + 10, Math.max(10, bw * avg), 14, 7); cx.fill();
+    const b = (st.belly || 0) / 100;
+    cx.fillStyle = '#e8dce4'; rr(bx, y + 48, bw, 14, 7); cx.fill();
+    cx.fillStyle = b > .7 ? (Math.floor((st.t || 0) * 8) % 2 ? '#ff3a3a' : '#ffb020') : '#9a6ad0';
+    if (b > 0) { rr(bx, y + 48, Math.max(10, bw * b), 14, 7); cx.fill(); }
+    cx.fillStyle = '#9a7a8a'; cx.font = '800 9px "M PLUS Rounded 1c",sans-serif'; cx.fillText(b > .7 ? 'ゴロゴロ…やばい' : '飲むとたまる', bx, y + 76);
+    // ひび割れ
+    for (let i = 0; i < 3; i++) { cx.fillStyle = i < (st.cracks || 0) ? '#d0457a' : 'rgba(0,0,0,.12)'; cx.beginPath(); cx.arc(w - 40 + i * 16, y + 74, 5, 0, 6.28); cx.fill(); }
+    // ゴクゴクボタン
+    const d = DRINK(), on = st.drinking;
+    cx.fillStyle = on ? '#8a3a6a' : '#6a4a8a'; rr(d.x, d.y + 4, d.w, d.h, 16); cx.fill();
+    cx.fillStyle = on ? '#b04a8a' : '#9a6ad0'; rr(d.x, d.y, d.w, d.h - 2, 16); cx.fill();
+    cx.fillStyle = '#cfe6f8'; rr(d.x + 14, d.y + 14, 20, 44, 6); cx.fill(); cx.fillStyle = '#e8a0c0'; cx.fillRect(d.x + 14, d.y + 30, 20, 14); cx.fillStyle = '#b0b8c0'; rr(d.x + 18, d.y + 6, 12, 10, 3); cx.fill();
+    cx.fillStyle = '#fff'; cx.font = '400 16px "Dela Gothic One",sans-serif'; cx.textAlign = 'center'; cx.fillText('ゴクゴク', d.x + 68, d.y + 34);
+    cx.font = '800 10px "M PLUS Rounded 1c",sans-serif'; cx.fillText('長押し', d.x + 68, d.y + 52);
+  }
+  function hud() {
+    cx.fillStyle = 'rgba(90,40,70,.9)'; cx.fillRect(0, 0, W, 52);
+    cx.textAlign = 'left'; cx.fillStyle = '#f0d0e0'; cx.font = '800 10px "M PLUS Rounded 1c",sans-serif';
+    cx.fillText('スコア', 12, 16); cx.fillText('耐えた時間', 160, 16); cx.fillText('ベスト', 268, 16);
+    cx.fillStyle = '#fff'; cx.font = '400 22px "Dela Gothic One",sans-serif';
+    cx.fillText(Math.round(st.score || 0).toLocaleString(), 12, 42); cx.fillText(Math.floor(st.t || 0) + '秒', 160, 42);
+    cx.font = '400 16px "Dela Gothic One",sans-serif'; cx.fillText(best.toLocaleString(), 268, 40);
+  }
+  function draw() {
+    const sh = st.shake ? (Math.random() - .5) * st.shake * 8 : 0;
+    cx.save(); cx.translate(sh, 0);
+    drawBg(); drawFace();
+    if (st.mode === 'title') { st.t = (st.t || 0) + .016; cx.restore(); hud(); return; }
+    drawBottom();
+    for (const s of st.splash) { cx.fillStyle = `rgba(140,200,250,${1 - s.t / .5})`; cx.beginPath(); cx.arc(s.x, s.y, 3.5, 0, 6.28); cx.fill(); }
+    cx.restore();
+    for (const q of st.pop) {
+      cx.globalAlpha = Math.max(0, 1 - q.t / 1.1); cx.textAlign = 'center';
+      cx.font = q.big ? '400 22px "Dela Gothic One",sans-serif' : '800 15px "M PLUS Rounded 1c",sans-serif';
+      cx.lineWidth = 4; cx.strokeStyle = '#fff'; cx.strokeText(q.txt, q.x, q.y - q.t * 24, W - 16); cx.fillStyle = q.c; cx.fillText(q.txt, q.x, q.y - q.t * 24, W - 16);
+      cx.globalAlpha = 1;
+    }
+    if (st.bellyWarn > 0 && st.mode === 'play') {
+      cx.globalAlpha = .5 + .5 * Math.sin(st.bellyWarn * 10); cx.textAlign = 'center'; cx.font = '400 18px "Dela Gothic One",sans-serif';
+      cx.lineWidth = 4; cx.strokeStyle = '#fff'; cx.strokeText('お腹がゴロゴロ…', W / 2, 80); cx.fillStyle = '#6a3a8a'; cx.fillText('お腹がゴロゴロ…', W / 2, 80); cx.globalAlpha = 1;
+    }
+    hud();
+    if (st.mode === 'over') {
+      cx.fillStyle = 'rgba(60,30,50,.3)'; cx.fillRect(0, 0, W, H);
+      cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#fff'; cx.font = '400 28px "Dela Gothic One",sans-serif';
+      const t = st.why === 'belly' ? 'ピーピーピー…' : 'バキバキ…';
+      cx.fillStyle = '#d0457a'; cx.strokeText(t, W / 2, H * .2, W - 20); cx.fillText(t, W / 2, H * .2, W - 20);
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, (now - lt) / 1000); lt = now;
+    if (st.mode === 'play') update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  fit();
+  $('go').addEventListener('click', start);
+  requestAnimationFrame(t => { lt = t; loop(t); });
+window.__siteScore=()=>{try{return Math.round(st.score)}catch(e){return 0}};
+window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
+}
+</script>
+<script src="../../js/config.js"></script>
+<script src="../../js/site.js" data-game="keshou" data-retry="#again" data-delay="60" data-pause="top:60px;right:10px"></script>
+</body>
+</html>
