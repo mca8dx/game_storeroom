@@ -15,12 +15,16 @@ def card(g):
         cls = ' new' if g['badge'] in ('最新作', 'NEW') else ''
         badge = f'<span class="badge{cls}">{e(g["badge"])}</span>'
     tags = ''.join(f'<span class="tag">{e(t)}</span>' for t in g.get('_g', g.get('genres', [])))
-    return (f'      <a class="card" href="games/{g["id"]}/index.html" data-genres="{e(" ".join(g.get("_g", g.get("genres", []))))}">\n'
-            f'        <div class="thumb"><img src="thumbs/{g["id"]}.jpg" alt="{e(g["title"])}の画面" loading="lazy">{badge}</div>\n'
-            f'        <div class="body"><div class="tags">{tags}</div><div class="title">{e(g["title"])}</div>'
-            f'<div class="hi" data-hi="{g["id"]}" hidden></div>'
-            f'<div class="desc">{e(g["desc"])}</div><span class="play">あそぶ ▶</span></div>\n'
-            f'      </a>')
+    gid = g["id"]
+    return (f'      <div class="card" data-id="{gid}" data-genres="{e(" ".join(g.get("_g", g.get("genres", []))))}">\n'
+            f'        <a class="cmain" href="games/{gid}/index.html">\n'
+            f'          <div class="thumb"><img src="thumbs/{gid}.jpg" alt="{e(g["title"])}の画面" loading="lazy">{badge}</div>\n'
+            f'          <div class="body"><div class="tags">{tags}</div><div class="title">{e(g["title"])}</div>'
+            f'<div class="hi" data-hi="{gid}" hidden></div>'
+            f'<div class="desc">{e(g["desc"])}</div></div>\n'
+            f'        </a>\n'
+            f'        <div class="cbtns"><a class="cplay" href="games/{gid}/index.html">あそぶ ▶</a><a class="chow" href="games/{gid}/guide.html">遊び方</a></div>\n'
+            f'      </div>')
 
 def fmt(d):
     y, m, dd = d.split('-')
@@ -110,7 +114,7 @@ js = '''<script id="recoweeks" type="application/json">''' + reco_json + '''</sc
       let id = order[week % pool.length];
       // 予定表にその週が決まっていれば、そちらを使う（新作を出しても変わらない）
       try { const fixed = JSON.parse(document.getElementById('recoweeks').textContent)[week]; if (fixed && all.some(g => g.id === fixed)) id = fixed; } catch (e) {}
-      const src = document.querySelector('#ggrid .card[href="games/' + id + '/index.html"]');
+      const src = document.querySelector('#ggrid .card[data-id="' + id + '"]');
       if (src) {
         const c = src.cloneNode(true); c.hidden = false; c.classList.add('big');
         const b = c.querySelector('.badge'); if (b) b.remove();
@@ -134,7 +138,7 @@ js = '''<script id="recoweeks" type="application/json">''' + reco_json + '''</sc
       if (!pick.length) return;
       const grid = document.getElementById('pgrid');
       pick.forEach((p, i) => {
-        const src = document.querySelector('.card[href="games/' + p.game + '/index.html"]');
+        const src = document.querySelector('#ggrid .card[data-id="' + p.game + '"]');
         if (!src) return;
         const c = src.cloneNode(true);
         c.hidden = false;
@@ -159,3 +163,5 @@ print('index.html を更新しました（ゲーム', len(cat['games']), '本）
 # SNSのカード画像（OGP）も、ゲームの一覧に合わせて作り直す
 import runpy
 runpy.run_path(str(root / 'tools/build_ogp.py'))
+# 各ゲームの遊び方ページも作り直す
+runpy.run_path(str(root / 'tools/build_guides.py'))

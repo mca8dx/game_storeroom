@@ -73,8 +73,13 @@ h2 small{font-family:"M PLUS Rounded 1c",sans-serif;font-size:12px;color:var(--s
 .card{display:flex;flex-direction:column;text-decoration:none;background:var(--card);
   border-radius:16px;overflow:hidden;border:2px solid var(--ink);box-shadow:0 5px 0 var(--ink);
   transition:transform .15s ease,box-shadow .15s ease}
-.card:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--ink)}
-.card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.cmain{display:flex;flex-direction:column;flex:1;text-decoration:none;color:inherit}
+.cmain:active{opacity:.85}
+.cbtns{display:flex;border-top:2px solid var(--ink)}
+.cbtns a{flex:1;text-align:center;text-decoration:none;font-size:14px;font-weight:800;padding:10px 0;color:var(--ink)}
+.cplay{background:var(--yel)}
+.chow{background:#fff;border-left:2px solid var(--ink)}
+.cbtns a:active{filter:brightness(.9)}
 .thumb{position:relative;aspect-ratio:4/5;overflow:hidden;background:#eee;border-bottom:2px solid var(--ink)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .badge{position:absolute;top:8px;right:8px;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--pink);color:#fff;border:2px solid var(--ink)}
@@ -82,8 +87,6 @@ h2 small{font-family:"M PLUS Rounded 1c",sans-serif;font-size:12px;color:var(--s
 .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
 .title{font-weight:800;font-size:15px;line-height:1.35}
 .desc{font-size:12px;color:var(--sub);line-height:1.5}
-.play{margin-top:auto;align-self:flex-start;font-size:12px;font-weight:800;color:var(--ink);background:var(--yel);
-  padding:5px 14px;border-radius:999px;margin-top:8px;border:2px solid var(--ink)}
 @media (max-width:460px){.title{font-size:14px}.desc{font-size:11px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -113,7 +116,8 @@ h2 small{font-family:"M PLUS Rounded 1c",sans-serif;font-size:12px;color:var(--s
 .post b{font-family:Arial,sans-serif;font-size:16px;margin-right:2px}
 .post:active{transform:translateY(3px);box-shadow:0 1px 0 #555}
 .fresh .grid{margin-bottom:4px}
-.reco .card.big{flex-direction:row;grid-column:1/-1;align-items:flex-start}
+.reco .card.big{grid-column:1/-1}
+.reco .card.big .cmain{flex-direction:row;align-items:flex-start}
 .reco .card.big .thumb{width:42%;flex:none;aspect-ratio:4/5;border-bottom:0;border-right:2px solid var(--ink)}
 .reco .card.big .title{font-size:18px}
 .reco .card.big .desc{font-size:13px}
@@ -139,21 +143,24 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
   <section class="news" aria-label="おしらせ">
     <h2>おしらせ！</h2>
     <ul>
+      <li><time datetime="2026-12-25">2026.12.25</time><span>各ゲームに「遊び方」ページを追加しました。操作のコツや称号の条件をまとめています。</span></li>
       <li><time datetime="2026-12-24">2026.12.24</time><span>テコ入れいたしました。</span></li>
       <li><time datetime="2026-12-24">2026.12.24</time><span>新作「お肌うるおい大作戦」を追加しました。</span></li>
       <li><time datetime="2026-12-21">2026.12.21</time><span>新ジャンル「季節（冬）」ができました。新作「除夜の鐘」「大晦日お掃除ラッシュ」「暖炉の火番」を追加しました。</span></li>
       <li><time datetime="2026-12-18">2026.12.18</time><span>新作「千本ノックばあちゃん」を追加しました。</span></li>
-      <li><time datetime="2026-12-18">2026.12.18</time><span>トップページを模様替え。新着ゲームと「今週のおすすめ」を追加し、ジャンルを選んで全ゲームから探せるようにしました。</span></li>
     </ul>
   </section>
 
   <section class="shelf fresh">
     <h2>新着ゲーム</h2>
     <div class="grid">
-      <a class="card" href="games/keshou/index.html" data-genres="日常">
-        <div class="thumb"><img src="thumbs/keshou.jpg" alt="お肌うるおい大作戦の画面" loading="lazy"><span class="badge new">NEW</span></div>
-        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">お肌うるおい大作戦</div><div class="hi" data-hi="keshou" hidden></div><div class="desc">冬の乾燥がひどすぎる。化粧水をパシャパシャ塗っても追いつかない。最終手段は…飲む！？お腹をこわさない程度にうるおいを守れ。</div><span class="play">あそぶ ▶</span></div>
-      </a>
+      <div class="card" data-id="keshou" data-genres="日常">
+        <a class="cmain" href="games/keshou/index.html">
+          <div class="thumb"><img src="thumbs/keshou.jpg" alt="お肌うるおい大作戦の画面" loading="lazy"><span class="badge new">NEW</span></div>
+          <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">お肌うるおい大作戦</div><div class="hi" data-hi="keshou" hidden></div><div class="desc">冬の乾燥がひどすぎる。化粧水をパシャパシャ塗っても追いつかない。最終手段は…飲む！？お腹をこわさない程度にうるおいを守れ。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/keshou/index.html">あそぶ ▶</a><a class="chow" href="games/keshou/guide.html">遊び方</a></div>
+      </div>
     </div>
   </section>
 
@@ -175,78 +182,132 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
     <div class="tabs" role="group" aria-label="ジャンル"><button type="button" class="tab on" data-g="" data-note="">すべて</button><button type="button" class="tab" data-g="ジジイ銃撃戦" data-note="じいちゃんが銃とラケットで戦う、おバカアクション。">ジジイ銃撃戦</button><button type="button" class="tab" data-g="スポーツ" data-note="体を動かした気になれる、ちょっとズレたスポーツゲーム。">スポーツ</button><button type="button" class="tab" data-g="ショッピング" data-note="お店と買い物にまつわる、あるあるドタバタ。">ショッピング</button><button type="button" class="tab" data-g="飲食" data-note="焼いて、むいて、さばいて。食べものに追われる忙しいゲーム。">飲食</button><button type="button" class="tab" data-g="日常" data-note="身近なあれこれを、真剣勝負にしてみました。">日常</button><button type="button" class="tab" data-g="季節（冬）" data-note="寒い夜と年末年始。冬ならではの、あわただしいひとときを。">季節（冬）</button></div>
     <p class="gnote" id="gnote" aria-live="polite" hidden></p>
     <div class="grid" id="ggrid">
-      <a class="card" href="games/tennis4/index.html" data-genres="ジジイ銃撃戦">
-        <div class="thumb"><img src="thumbs/tennis4.jpg" alt="ジジイ銃撃戦テニス4の画面" loading="lazy"><span class="badge new">最新作</span></div>
-        <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦テニス4</div><div class="hi" data-hi="tennis4" hidden></div><div class="desc">舞台は宇宙。テニスボールを撃ち、弾を打ち返して、エイリアンと仲良くなる縦シューティング。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/tennis3/index.html" data-genres="ジジイ銃撃戦">
-        <div class="thumb"><img src="thumbs/tennis3.jpg" alt="ジジイ銃撃戦テニス3の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦テニス3</div><div class="hi" data-hi="tennis3" hidden></div><div class="desc">海底基地に押し寄せる魚やカニをサーブで撃退。全5ステージ＋竜宮城の裏ステージ。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/tennis2/index.html" data-genres="ジジイ銃撃戦">
-        <div class="thumb"><img src="thumbs/tennis2.jpg" alt="ジジイ銃撃戦テニス2の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦テニス2</div><div class="hi" data-hi="tennis2" hidden></div><div class="desc">夜のテニスコートにゾンビの群れ。ラリーを続けるほど強くなる防衛アクション。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/futsal/index.html" data-genres="ジジイ銃撃戦">
-        <div class="thumb"><img src="thumbs/futsal.jpg" alt="ジジイ銃撃戦フットサルの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦フットサル</div><div class="hi" data-hi="futsal" hidden></div><div class="desc">銃がわからないので蹴る。体育館でボールを蹴ってゾンビをまとめてなぎ倒せ。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/tennis1/index.html" data-genres="ジジイ銃撃戦">
-        <div class="thumb"><img src="thumbs/tennis1.jpg" alt="ジジイ銃撃戦テニスの画面" loading="lazy"><span class="badge">第1作</span></div>
-        <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦テニス</div><div class="hi" data-hi="tennis1" hidden></div><div class="desc">ラケットの代わりに拳銃。相手に当てれば入れ歯が飛ぶ、じいさん同士の真剣勝負。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/keshou/index.html" data-genres="日常">
-        <div class="thumb"><img src="thumbs/keshou.jpg" alt="お肌うるおい大作戦の画面" loading="lazy"><span class="badge new">NEW</span></div>
-        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">お肌うるおい大作戦</div><div class="hi" data-hi="keshou" hidden></div><div class="desc">冬の乾燥がひどすぎる。化粧水をパシャパシャ塗っても追いつかない。最終手段は…飲む！？お腹をこわさない程度にうるおいを守れ。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/joya/index.html" data-genres="季節（冬）">
-        <div class="thumb"><img src="thumbs/joya.jpg" alt="除夜の鐘の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">季節（冬）</span></div><div class="title">除夜の鐘</div><div class="hi" data-hi="joya" hidden></div><div class="desc">スマホ、ポテチ、二度寝…。鐘に群がる煩悩を、響きの輪で吹き飛ばせ。108回つき終えて新年を迎えよう。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/osouji/index.html" data-genres="季節（冬）">
-        <div class="thumb"><img src="thumbs/osouji.jpg" alt="大晦日お掃除ラッシュの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">季節（冬）</span></div><div class="title">大晦日お掃除ラッシュ</div><div class="hi" data-hi="osouji" hidden></div><div class="desc">年越しまであと1時間。家族と猫が散らかす部屋を、タップ・スワイプ・ゴシゴシで片付けまくれ。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/danro/index.html" data-genres="季節（冬）">
-        <div class="thumb"><img src="thumbs/danro.jpg" alt="暖炉の火番の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">季節（冬）</span></div><div class="title">暖炉の火番</div><div class="hi" data-hi="danro" hidden></div><div class="desc">雪の夜、暖炉の火を朝まで絶やすな。薪をくべて、ふいごで風を送って、ちょうどいい火加減をキープ。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/knock/index.html" data-genres="スポーツ">
-        <div class="thumb"><img src="thumbs/knock.jpg" alt="千本ノックばあちゃんの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">千本ノックばあちゃん</div><div class="hi" data-hi="knock" hidden></div><div class="desc">縁側めがけて攻め上がる敵チームを、ノックで迎え撃て。同じ色を3つつなげて場外へかっ飛ばすスピードパズル。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/shoten/index.html" data-genres="ショッピング">
-        <div class="thumb"><img src="thumbs/shoten.jpg" alt="商店街駆け抜けての画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">ショッピング</span></div><div class="title">商店街駆け抜けて</div><div class="hi" data-hi="shoten" hidden></div><div class="desc">タイムセールに間に合え！おばちゃんが商店街を全力疾走。ジャンプとしゃがみで障害物をよけて、特売をはしごしよう。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/honya/index.html" data-genres="ショッピング">
-        <div class="thumb"><img src="thumbs/honya.jpg" alt="本屋の品出しの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">ショッピング</span></div><div class="title">本屋の品出し</div><div class="hi" data-hi="honya" hidden></div><div class="desc">店長が次々に積む本を、フリックで料理・旅行・漫画・図鑑の棚へ。本の山が天井に届いたら閉店。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/pinrun/index.html" data-genres="スポーツ">
-        <div class="thumb"><img src="thumbs/pinrun.jpg" alt="ピンの意地の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ピンの意地</div><div class="hi" data-hi="pinrun" hidden></div><div class="desc">ボウリングのピンになって、転がってくるボールを左右によけ続ける。ボールはどんどん増えて曲がってくる。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/cupnige/index.html" data-genres="スポーツ">
-        <div class="thumb"><img src="thumbs/cupnige.jpg" alt="カップの意地の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">カップの意地</div><div class="hi" data-hi="cupnige" hidden></div><div class="desc">ゴルフのカップになって、飛んでくるボールと旗を立てに来るキャディーさんから逃げ回る。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/bugyo/index.html" data-genres="飲食">
-        <div class="thumb"><img src="thumbs/bugyo.jpg" alt="焼肉奉行の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">焼肉奉行</div><div class="hi" data-hi="bugyo" hidden></div><div class="desc">注文どおりに肉を焼いて出す焼肉屋ゲーム。生焼けは即アウト、焦がしすぎも、待たせすぎもダメ。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/kaki/index.html" data-genres="飲食">
-        <div class="thumb"><img src="thumbs/kaki.jpg" alt="牡蠣むき早対決の画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">牡蠣むき早対決</div><div class="hi" data-hi="kaki" hidden></div><div class="desc">刺す・こじ開ける・切る。CPU職人や隣の友だちと牡蠣むきの速さを競う。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/pictogram/index.html" data-genres="日常">
-        <div class="thumb"><img src="thumbs/pictogram.jpg" alt="ピクトグラム仕分けの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">ピクトグラム仕分け</div><div class="hi" data-hi="pictogram" hidden></div><div class="desc">エスカレーターかエレベーターか。駅の案内図を左右にスワイプで仕分ける反射ゲーム。</div><span class="play">あそぶ ▶</span></div>
-      </a>
-      <a class="card" href="games/urinal/index.html" data-genres="日常">
-        <div class="thumb"><img src="thumbs/urinal.jpg" alt="的を狙え 小便器チャレンジの画面" loading="lazy"></div>
-        <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">的を狙え 小便器チャレンジ</div><div class="hi" data-hi="urinal" hidden></div><div class="desc">ハエの的を狙って一発勝負。終盤は勢いが落ちるので上を狙って補正しよう。</div><span class="play">あそぶ ▶</span></div>
-      </a>
+      <div class="card" data-id="tennis4" data-genres="ジジイ銃撃戦">
+        <a class="cmain" href="games/tennis4/index.html">
+          <div class="thumb"><img src="thumbs/tennis4.jpg" alt="ジジイ銃撃戦テニス4の画面" loading="lazy"><span class="badge new">最新作</span></div>
+          <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦テニス4</div><div class="hi" data-hi="tennis4" hidden></div><div class="desc">舞台は宇宙。テニスボールを撃ち、弾を打ち返して、エイリアンと仲良くなる縦シューティング。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/tennis4/index.html">あそぶ ▶</a><a class="chow" href="games/tennis4/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="tennis3" data-genres="ジジイ銃撃戦">
+        <a class="cmain" href="games/tennis3/index.html">
+          <div class="thumb"><img src="thumbs/tennis3.jpg" alt="ジジイ銃撃戦テニス3の画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦テニス3</div><div class="hi" data-hi="tennis3" hidden></div><div class="desc">海底基地に押し寄せる魚やカニをサーブで撃退。全5ステージ＋竜宮城の裏ステージ。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/tennis3/index.html">あそぶ ▶</a><a class="chow" href="games/tennis3/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="tennis2" data-genres="ジジイ銃撃戦">
+        <a class="cmain" href="games/tennis2/index.html">
+          <div class="thumb"><img src="thumbs/tennis2.jpg" alt="ジジイ銃撃戦テニス2の画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦テニス2</div><div class="hi" data-hi="tennis2" hidden></div><div class="desc">夜のテニスコートにゾンビの群れ。ラリーを続けるほど強くなる防衛アクション。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/tennis2/index.html">あそぶ ▶</a><a class="chow" href="games/tennis2/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="futsal" data-genres="ジジイ銃撃戦">
+        <a class="cmain" href="games/futsal/index.html">
+          <div class="thumb"><img src="thumbs/futsal.jpg" alt="ジジイ銃撃戦フットサルの画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦フットサル</div><div class="hi" data-hi="futsal" hidden></div><div class="desc">銃がわからないので蹴る。体育館でボールを蹴ってゾンビをまとめてなぎ倒せ。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/futsal/index.html">あそぶ ▶</a><a class="chow" href="games/futsal/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="tennis1" data-genres="ジジイ銃撃戦">
+        <a class="cmain" href="games/tennis1/index.html">
+          <div class="thumb"><img src="thumbs/tennis1.jpg" alt="ジジイ銃撃戦テニスの画面" loading="lazy"><span class="badge">第1作</span></div>
+          <div class="body"><div class="tags"><span class="tag">ジジイ銃撃戦</span></div><div class="title">ジジイ銃撃戦テニス</div><div class="hi" data-hi="tennis1" hidden></div><div class="desc">ラケットの代わりに拳銃。相手に当てれば入れ歯が飛ぶ、じいさん同士の真剣勝負。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/tennis1/index.html">あそぶ ▶</a><a class="chow" href="games/tennis1/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="keshou" data-genres="日常">
+        <a class="cmain" href="games/keshou/index.html">
+          <div class="thumb"><img src="thumbs/keshou.jpg" alt="お肌うるおい大作戦の画面" loading="lazy"><span class="badge new">NEW</span></div>
+          <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">お肌うるおい大作戦</div><div class="hi" data-hi="keshou" hidden></div><div class="desc">冬の乾燥がひどすぎる。化粧水をパシャパシャ塗っても追いつかない。最終手段は…飲む！？お腹をこわさない程度にうるおいを守れ。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/keshou/index.html">あそぶ ▶</a><a class="chow" href="games/keshou/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="joya" data-genres="季節（冬）">
+        <a class="cmain" href="games/joya/index.html">
+          <div class="thumb"><img src="thumbs/joya.jpg" alt="除夜の鐘の画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">季節（冬）</span></div><div class="title">除夜の鐘</div><div class="hi" data-hi="joya" hidden></div><div class="desc">スマホ、ポテチ、二度寝…。鐘に群がる煩悩を、響きの輪で吹き飛ばせ。108回つき終えて新年を迎えよう。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/joya/index.html">あそぶ ▶</a><a class="chow" href="games/joya/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="osouji" data-genres="季節（冬）">
+        <a class="cmain" href="games/osouji/index.html">
+          <div class="thumb"><img src="thumbs/osouji.jpg" alt="大晦日お掃除ラッシュの画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">季節（冬）</span></div><div class="title">大晦日お掃除ラッシュ</div><div class="hi" data-hi="osouji" hidden></div><div class="desc">年越しまであと1時間。家族と猫が散らかす部屋を、タップ・スワイプ・ゴシゴシで片付けまくれ。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/osouji/index.html">あそぶ ▶</a><a class="chow" href="games/osouji/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="danro" data-genres="季節（冬）">
+        <a class="cmain" href="games/danro/index.html">
+          <div class="thumb"><img src="thumbs/danro.jpg" alt="暖炉の火番の画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">季節（冬）</span></div><div class="title">暖炉の火番</div><div class="hi" data-hi="danro" hidden></div><div class="desc">雪の夜、暖炉の火を朝まで絶やすな。薪をくべて、ふいごで風を送って、ちょうどいい火加減をキープ。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/danro/index.html">あそぶ ▶</a><a class="chow" href="games/danro/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="knock" data-genres="スポーツ">
+        <a class="cmain" href="games/knock/index.html">
+          <div class="thumb"><img src="thumbs/knock.jpg" alt="千本ノックばあちゃんの画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">千本ノックばあちゃん</div><div class="hi" data-hi="knock" hidden></div><div class="desc">縁側めがけて攻め上がる敵チームを、ノックで迎え撃て。同じ色を3つつなげて場外へかっ飛ばすスピードパズル。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/knock/index.html">あそぶ ▶</a><a class="chow" href="games/knock/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="shoten" data-genres="ショッピング">
+        <a class="cmain" href="games/shoten/index.html">
+          <div class="thumb"><img src="thumbs/shoten.jpg" alt="商店街駆け抜けての画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">ショッピング</span></div><div class="title">商店街駆け抜けて</div><div class="hi" data-hi="shoten" hidden></div><div class="desc">タイムセールに間に合え！おばちゃんが商店街を全力疾走。ジャンプとしゃがみで障害物をよけて、特売をはしごしよう。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/shoten/index.html">あそぶ ▶</a><a class="chow" href="games/shoten/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="honya" data-genres="ショッピング">
+        <a class="cmain" href="games/honya/index.html">
+          <div class="thumb"><img src="thumbs/honya.jpg" alt="本屋の品出しの画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">ショッピング</span></div><div class="title">本屋の品出し</div><div class="hi" data-hi="honya" hidden></div><div class="desc">店長が次々に積む本を、フリックで料理・旅行・漫画・図鑑の棚へ。本の山が天井に届いたら閉店。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/honya/index.html">あそぶ ▶</a><a class="chow" href="games/honya/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="pinrun" data-genres="スポーツ">
+        <a class="cmain" href="games/pinrun/index.html">
+          <div class="thumb"><img src="thumbs/pinrun.jpg" alt="ピンの意地の画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">ピンの意地</div><div class="hi" data-hi="pinrun" hidden></div><div class="desc">ボウリングのピンになって、転がってくるボールを左右によけ続ける。ボールはどんどん増えて曲がってくる。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/pinrun/index.html">あそぶ ▶</a><a class="chow" href="games/pinrun/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="cupnige" data-genres="スポーツ">
+        <a class="cmain" href="games/cupnige/index.html">
+          <div class="thumb"><img src="thumbs/cupnige.jpg" alt="カップの意地の画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">スポーツ</span></div><div class="title">カップの意地</div><div class="hi" data-hi="cupnige" hidden></div><div class="desc">ゴルフのカップになって、飛んでくるボールと旗を立てに来るキャディーさんから逃げ回る。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/cupnige/index.html">あそぶ ▶</a><a class="chow" href="games/cupnige/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="bugyo" data-genres="飲食">
+        <a class="cmain" href="games/bugyo/index.html">
+          <div class="thumb"><img src="thumbs/bugyo.jpg" alt="焼肉奉行の画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">焼肉奉行</div><div class="hi" data-hi="bugyo" hidden></div><div class="desc">注文どおりに肉を焼いて出す焼肉屋ゲーム。生焼けは即アウト、焦がしすぎも、待たせすぎもダメ。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/bugyo/index.html">あそぶ ▶</a><a class="chow" href="games/bugyo/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="kaki" data-genres="飲食">
+        <a class="cmain" href="games/kaki/index.html">
+          <div class="thumb"><img src="thumbs/kaki.jpg" alt="牡蠣むき早対決の画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">飲食</span></div><div class="title">牡蠣むき早対決</div><div class="hi" data-hi="kaki" hidden></div><div class="desc">刺す・こじ開ける・切る。CPU職人や隣の友だちと牡蠣むきの速さを競う。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/kaki/index.html">あそぶ ▶</a><a class="chow" href="games/kaki/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="pictogram" data-genres="日常">
+        <a class="cmain" href="games/pictogram/index.html">
+          <div class="thumb"><img src="thumbs/pictogram.jpg" alt="ピクトグラム仕分けの画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">ピクトグラム仕分け</div><div class="hi" data-hi="pictogram" hidden></div><div class="desc">エスカレーターかエレベーターか。駅の案内図を左右にスワイプで仕分ける反射ゲーム。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/pictogram/index.html">あそぶ ▶</a><a class="chow" href="games/pictogram/guide.html">遊び方</a></div>
+      </div>
+      <div class="card" data-id="urinal" data-genres="日常">
+        <a class="cmain" href="games/urinal/index.html">
+          <div class="thumb"><img src="thumbs/urinal.jpg" alt="的を狙え 小便器チャレンジの画面" loading="lazy"></div>
+          <div class="body"><div class="tags"><span class="tag">日常</span></div><div class="title">的を狙え 小便器チャレンジ</div><div class="hi" data-hi="urinal" hidden></div><div class="desc">ハエの的を狙って一発勝負。終盤は勢いが落ちるので上を狙って補正しよう。</div></div>
+        </a>
+        <div class="cbtns"><a class="cplay" href="games/urinal/index.html">あそぶ ▶</a><a class="chow" href="games/urinal/guide.html">遊び方</a></div>
+      </div>
     </div>
   </section>
 
@@ -254,7 +315,7 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
 
   <footer>
     <div class="share"><p>気に入ったら、みんなに教えてください</p><a class="post" href="https://x.com/intent/post?text=%E3%83%9F%E3%83%8B%E3%82%B2%E3%83%BC%E3%83%A0%E4%BF%9D%E7%AE%A1%E5%BA%AB&url=https%3A%2F%2Fmca8dx.com%2F" target="_blank" rel="noopener"><b>X</b>でポスト</a></div>
-    <nav><a href="privacy.html">プライバシーポリシー</a><a href="privacy.html#contact">お問い合わせ</a></nav>
+    <nav><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー</a><a href="privacy.html#contact">お問い合わせ</a></nav>
     © 2026 ミニゲーム保管庫
   </footer>
 </div>
@@ -284,7 +345,7 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
       let id = order[week % pool.length];
       // 予定表にその週が決まっていれば、そちらを使う（新作を出しても変わらない）
       try { const fixed = JSON.parse(document.getElementById('recoweeks').textContent)[week]; if (fixed && all.some(g => g.id === fixed)) id = fixed; } catch (e) {}
-      const src = document.querySelector('#ggrid .card[href="games/' + id + '/index.html"]');
+      const src = document.querySelector('#ggrid .card[data-id="' + id + '"]');
       if (src) {
         const c = src.cloneNode(true); c.hidden = false; c.classList.add('big');
         const b = c.querySelector('.badge'); if (b) b.remove();
@@ -308,7 +369,7 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
       if (!pick.length) return;
       const grid = document.getElementById('pgrid');
       pick.forEach((p, i) => {
-        const src = document.querySelector('.card[href="games/' + p.game + '/index.html"]');
+        const src = document.querySelector('#ggrid .card[data-id="' + p.game + '"]');
         if (!src) return;
         const c = src.cloneNode(true);
         c.hidden = false;
