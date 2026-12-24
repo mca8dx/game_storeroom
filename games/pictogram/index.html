@@ -267,6 +267,7 @@ $('go').onclick=start;
 // intro examples
 $('ex').innerHTML=[['E','エスカレーター'],['V','エレベーター'],['S','階段']].map(([k,t])=>`<div>${svg(k,{sc:SCHEMES[0],flip:false,rot:0,person:true,n:2,dir:1})}${t}</div>`).join('');
 window.__siteScore=()=>{try{return st.score}catch(e){return 0}};
+window.__siteTitles=()=>{try{return {v:st.score,unit:'点',list:[...RANKS].reverse().map(r=>[r[0],r[1]])}}catch(e){return null}};
 window.__sitePlaying=()=>{try{return !!(st.on)}catch(e){return false}};
 }
 </script>

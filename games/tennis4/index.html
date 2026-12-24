@@ -369,6 +369,7 @@ let lt=performance.now();
 function loop(now){const dt=Math.min(3,(now-lt)/16.67);lt=now;if(S&&S.st==='play')upd(dt);else for(const s of ST){s.y+=s.z*.6;if(s.y>H){s.y=0;s.x=rnd(0,W)}}draw();requestAnimationFrame(loop)}
 fit();title();requestAnimationFrame(loop);
 window.__siteScore=()=>S?S.score:0;
+window.__siteTitles=()=>{try{return {v:S.wave,unit:'WAVE',list:[[12,'宇宙のなかよし大使'],[8,'銀河のエース'],[5,'月面テニス部'],[3,'宇宙見習い'],[0,'地球のご隠居']]}}catch(e){return null}};
 window.__sitePlaying=()=>{try{return !!(S&&S.st==='play')}catch(e){return false}};
 }
 </script>

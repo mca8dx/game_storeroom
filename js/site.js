@@ -34,6 +34,12 @@ window.SITE_API = window.SITE_API || { url: '' };
     '.site-top{display:block;width:fit-content;margin:10px auto 0;padding:9px 22px;border-radius:999px;border:2px solid currentColor;' +
     'color:inherit;background:transparent;font:800 14px/1.2 inherit;font-family:inherit;text-decoration:none;opacity:.8;cursor:pointer}' +
     '.site-top:hover{opacity:1}' +
+    '.site-lad{max-width:330px;margin:12px auto 6px;text-align:left;background:rgba(128,128,128,.12);border-radius:12px;padding:8px 10px}' +
+    '.site-lad h4{margin:0 0 5px;font-size:12px;font-weight:800;opacity:.75;text-align:center}' +
+    '.site-lad ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}' +
+    '.site-lad li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 8px;border-radius:8px;font-size:12.5px;line-height:1.35;opacity:.6}' +
+    '.site-lad li small{font-size:10.5px;opacity:.85;text-align:right;flex:none;max-width:55%}' +
+    '.site-lad li.on{opacity:1;background:#ffd23c;color:#2a1a12;font-weight:800}' +
     '.site-post{display:block;width:fit-content;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:0;background:#111;color:#fff;' +
     'font:800 14px/1.2 "M PLUS Rounded 1c",sans-serif;text-decoration:none;cursor:pointer}' +
     '.site-post b{font-family:Arial,sans-serif;font-size:15px;margin-right:2px}' +
@@ -177,6 +183,7 @@ window.SITE_API = window.SITE_API || { url: '' };
     var anchor = isRow ? par : btn;
     var old = anchor.parentElement.querySelectorAll(':scope > .site-ad, :scope > .site-top');
     for (var i = 0; i < old.length; i++) old[i].remove();
+    titleLadder(anchor);
     if (window.ADS.mode !== 'off') {
       var ad = document.createElement('div');
       ad.className = 'site-ad';
@@ -194,6 +201,28 @@ window.SITE_API = window.SITE_API || { url: '' };
     post.href = postUrl();
     anchor.parentElement.insertBefore(post, top);
     reportScore(anchor);
+  }
+
+  // 称号の一覧：今回の称号を光らせる。まだ取ったことのない上の称号は「？？？？」にしておく
+  function titleLadder(anchor) {
+    if (typeof window.__siteTitles !== 'function') return;
+    var box = anchor.parentElement;
+    if (box.querySelector('.lad, .site-lad')) return;   // ゲーム側で一覧を出しているときはそのまま
+    var T = window.__siteTitles(); if (!T || !T.list || !T.list.length) return;
+    var cur = T.cur;
+    if (cur == null) { cur = T.list.length - 1; for (var i = 0; i < T.list.length; i++) if (T.v >= T.list[i][0]) { cur = i; break; } }
+    var key = 'site-titles-' + d.game, bestI = cur;
+    try { var sv = localStorage.getItem(key); if (sv != null && +sv < bestI) bestI = +sv; localStorage.setItem(key, bestI); } catch (e) {}
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var rows = T.list.map(function (r, i) {
+      var name = i >= bestI || i === cur ? r[1] : '？？？？';
+      var need = r[2] != null ? r[2] : (r[0] <= 0 ? 'はじめから' : Number(r[0]).toLocaleString() + (T.unit || '') + '〜');
+      return '<li class="' + (i === cur ? 'on' : '') + '"><span>' + esc(name) + '</span><small>' + esc(need) + '</small></li>';
+    }).join('');
+    var el = document.createElement('div');
+    el.className = 'site-lad';
+    el.innerHTML = '<h4>称号一覧</h4><ul>' + rows + '</ul>';
+    box.insertBefore(el, anchor);
   }
 
   // スコアの見せ方（data-unit="sec" のゲームは 1/100 秒単位で持っている）

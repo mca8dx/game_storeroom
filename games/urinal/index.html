@@ -327,6 +327,7 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 window.__siteScore=()=>{try{return st.score}catch(e){return 0}};
+window.__siteTitles=()=>{try{return {v:st.score,unit:'点',list:[...RANKS].reverse().map(r=>[r[0],r[1]])}}catch(e){return null}};
 window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
 }
 </script>

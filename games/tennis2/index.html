@@ -395,6 +395,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min(0.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 window.__siteScore=()=>{try{return st.score}catch(e){return 0}};
+window.__siteTitles=()=>{try{return {v:st.kills,unit:'体',list:[...RANKS].reverse().map(r=>[r[0],r[1]])}}catch(e){return null}};
 window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
 }
 </script>

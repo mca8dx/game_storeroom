@@ -471,6 +471,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   $('go').addEventListener('click', start);
   requestAnimationFrame(t => { lt = t; loop(t); });
 window.__siteScore=()=>{try{return Math.round(st.score)}catch(e){return 0}};
+window.__siteTitles=()=>{try{return {cur:st.cleared?(st.meter<15?0:st.meter<45?1:2):(st.score>=6000?3:st.score>=3000?4:5),list:[[null,'ピカピカ年越し名人','年越し・散らかり度15未満'],[null,'お掃除できる大人','年越し・散らかり度45未満'],[null,'ぎりぎり年越し','0:00まで耐える'],[null,'あと一歩だった掃除番長','6000点以上'],[null,'途中であきらめた人','3000点以上'],[null,'散らかし放題の年越し','3000点未満']]}}catch(e){return null}};
 window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
 }
 </script>

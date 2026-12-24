@@ -291,7 +291,7 @@ const game={running:false,cd:0,clock:0,goal:10,panels:[],t0:0,
   setTimeout(()=>showResult(p,t),700);
  }
 };
-function showResult(win,t){window.__siteOver&&__siteOver();
+function showResult(win,t){game.res={win,t};window.__siteOver&&__siteOver();
  const you=game.panels[1],two=cfg.mode==='2p',youWin=win===you;
  $('#rTitle').textContent=two?`${win.name}の勝ち!`:youWin?'あなたの勝ち!':'負けた…';
  let sub=`${game.goal}個を${t.toFixed(2)}秒でむき終えた`;
@@ -321,6 +321,7 @@ $('#again').addEventListener('click',()=>game.start());
 $('#toMenu').addEventListener('click',menu);
 $('#quit').addEventListener('click',menu);
 addEventListener('keydown',e=>{if(e.code!=='Space'||!game.running)return;e.preventDefault();const p=game.panels[1];if(p.stage==='aim')p.stab(Math.abs(p.mpos()-p.oy.zc)<=p.oy.t.zw/2);else if(p.stage==='pry')p.pry()});
+window.__siteTitles=()=>{try{return {cur:(()=>{const r=game.res||{},you=game.panels[1];if(!you)return 3;const won=r.win===you,per=r.t/Math.max(1,you.count);return won?(per<2?0:1):(you.count>=game.goal/2?2:3)})(),list:[[null,'牡蠣むき名人','1個2秒未満のペースで勝つ'],[null,'漁港のエース','相手より先にむき終える'],[null,'がんばった見習い','負けたけど半分以上むいた'],[null,'殻に苦戦','半分もむけなかった']]}}catch(e){return null}};
 window.__sitePlaying=()=>{try{return !!(game.running||game.cd>0)}catch(e){return false}};
 }
 </script>

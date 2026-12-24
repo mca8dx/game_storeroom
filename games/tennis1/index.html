@@ -414,6 +414,7 @@ resetChar(P);resetChar(C);resize();ctlUpd();
 let last=performance.now();
 function loop(now){const dt=Math.min(0.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+window.__siteTitles=()=>{try{return {cur:(()=>{const P=st.games.P,C=st.games.C;return P>C?(C===0?0:1):(P>0?2:3)})(),list:[[null,'無敵の源三','1ゲームも落とさず勝つ'],[null,'老兵健在','鉄男に勝つ'],[null,'惜敗のご隠居','1ゲーム以上取って負ける'],[null,'腰痛でリタイア','1ゲームも取れずに負ける']]}}catch(e){return null}};
 window.__sitePlaying=()=>{try{return !!(st.mode==='play')}catch(e){return false}};
 }
 </script>
