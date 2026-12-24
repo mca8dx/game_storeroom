@@ -232,7 +232,8 @@ window.SITE_API = window.SITE_API || { url: '' };
     var sc = typeof window.__siteScore === 'function' ? Math.floor(Number(window.__siteScore()) || 0) : 0;
     var text = sc <= 0 ? '「' + name + '」で遊んだ！'
       : d.unit === 'sec' ? '「' + name + '」で ' + fmt(sc) + ' 耐えた！' : '「' + name + '」で ' + fmt(sc) + ' 点とった！';
-    var url = location.origin + location.pathname;
+    // ページのURLは「…/index.html」を省いた形にそろえ、Xにカード画像を新しく取りに行かせる目印を付ける
+    var url = location.origin + location.pathname.replace(/index\.html$/, '') + '?from=x';
     return 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url) + '&hashtags=' + encodeURIComponent('ミニゲーム保管庫');
   }
 
