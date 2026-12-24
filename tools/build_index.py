@@ -155,3 +155,7 @@ src = re.sub(r'<script>\n\{\n  const tabs = document\.querySelectorAll\(\'#genre
 src = src.replace('</body>', js + '</body>', 1)
 idx.write_text(src, encoding='utf-8')
 print('index.html を更新しました（ゲーム', len(cat['games']), '本）')
+
+# SNSのカード画像（OGP）も、ゲームの一覧に合わせて作り直す
+import runpy
+runpy.run_path(str(root / 'tools/build_ogp.py'))
