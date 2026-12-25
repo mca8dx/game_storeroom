@@ -165,3 +165,5 @@ import runpy
 runpy.run_path(str(root / 'tools/build_ogp.py'))
 # 各ゲームの遊び方ページも作り直す
 runpy.run_path(str(root / 'tools/build_guides.py'))
+# サイトマップと robots.txt も作り直す
+runpy.run_path(str(root / 'tools/build_sitemap.py'))
