@@ -1,0 +1,23 @@
+rules_version = '2';
+// ミニゲーム保管庫のランキング用ルール
+// ・games/{ゲームID}/scores に、名前（ひらがな10文字まで）と値（v）と時刻（t）だけを追加できる
+// ・読むのは誰でもOK。書き換え・削除は誰もできない
+// ・新しいゲームを足したら、下の GAMES に ID を足して貼り直す
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function GAMES() { return ['tennis4', 'tennis3', 'tennis2', 'futsal', 'tako', 'm4wd', 'keshou', 'joya', 'osouji', 'danro', 'knock', 'shoten', 'honya', 'pinrun', 'cupnige', 'bugyo', 'pictogram', 'urinal', 'debug']; }
+    match /games/{game}/scores/{id} {
+      allow read: if game in GAMES();
+      allow create: if game in GAMES()
+        && request.resource.data.keys().hasOnly(['name', 'v', 't'])
+        && request.resource.data.keys().hasAll(['name', 'v', 't'])
+        && request.resource.data.name is string
+        && request.resource.data.name.matches('^[ぁ-ゖー]{1,10}$')
+        && request.resource.data.v is int
+        && request.resource.data.v > 0
+        && request.resource.data.v < 10000000
+        && request.resource.data.t is timestamp;
+      allow update, delete: if false;
+    }
+  }
+}

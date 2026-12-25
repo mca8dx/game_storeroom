@@ -40,6 +40,11 @@ window.SITE_API = window.SITE_API || { url: '' };
     '.site-lad li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 8px;border-radius:8px;font-size:12.5px;line-height:1.35;opacity:.6}' +
     '.site-lad li small{font-size:10.5px;opacity:.85;text-align:right;flex:none;max-width:55%}' +
     '.site-lad li.on{opacity:1;background:#ffd23c;color:#2a1a12;font-weight:800}' +
+    '.site-tabs{display:flex;gap:4px;margin:0 0 6px}' +
+    '.site-lad{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif}' +
+    '.site-lad button.site-tab{all:unset;flex:1;text-align:center;font:800 13px/1.2 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;padding:5px 0 6px;border-bottom:2px solid transparent;opacity:.55;cursor:pointer;color:inherit}' +
+    '.site-lad button.site-tab.on{opacity:1;border-bottom-color:currentColor}' +
+    '.site-lad button.site-tab em{font-style:normal;font-size:9px;background:#e8432e;color:#fff;border-radius:999px;padding:1px 5px;margin-left:4px;vertical-align:2px}' +
     '.site-post{display:block;width:fit-content;margin:10px auto 0;padding:10px 22px;border-radius:999px;border:0;background:#111;color:#fff;' +
     'font:800 14px/1.2 "M PLUS Rounded 1c",sans-serif;text-decoration:none;cursor:pointer}' +
     '.site-post b{font-family:Arial,sans-serif;font-size:15px;margin-right:2px}' +
@@ -173,15 +178,15 @@ window.SITE_API = window.SITE_API || { url: '' };
       if (tries > 0) rawST(function () { decorate(tries - 1); }, 150);
       return;
     }
-    if (btn.dataset.siteDone) return;
-    btn.dataset.siteDone = '1';
+    if (btn.dataset.siteDone === String(overN)) return;   // 同じゲームオーバーで二重に飾らない
+    btn.dataset.siteDone = String(overN);
     btn.textContent = 'コンティニュー';
     // ボタンが横並びの枠（ボタン2個以上の横方向 flex）に入っている場合は枠ごと基準にする
     var par = btn.parentElement, cs = getComputedStyle(par);
     var isRow = /flex/.test(cs.display) && !/column/.test(cs.flexDirection) &&
       par.querySelectorAll(':scope > button, :scope > a').length > 1;
     var anchor = isRow ? par : btn;
-    var old = anchor.parentElement.querySelectorAll(':scope > .site-ad, :scope > .site-top');
+    var old = anchor.parentElement.querySelectorAll(':scope > .site-ad, :scope > .site-top, :scope > .site-post, :scope > .site-lad, :scope > .site-hi');
     for (var i = 0; i < old.length; i++) old[i].remove();
     titleLadder(anchor);
     if (window.ADS.mode !== 'off') {
@@ -200,7 +205,70 @@ window.SITE_API = window.SITE_API || { url: '' };
     post.innerHTML = '<b>X</b>でポスト';
     post.href = postUrl();
     anchor.parentElement.insertBefore(post, top);
+    rankTab(anchor);
     reportScore(anchor);
+  }
+
+  // ランキング：config.js の window.RANK.mode が 'off' 以外のときだけ。称号一覧とタブで切り替える。中身は rank.js
+  // 値はゲームの window.__siteRank()（{ v, asc } … asc:true は小さいほど上位）、なければ __siteScore()
+  // 名前の入力欄は、このブラウザでの自己ベストを更新したときだけ出す
+  function rankTab(anchor) {
+    var R = window.RANK; if (!R || !R.mode || R.mode === 'off' || !d.game) return;
+    if (R.only && R.only.indexOf(d.game) < 0) return;   // 試験中：only に書いたゲームだけ
+    var o = rankValue();
+    if (!o || !(o.v >= 0)) return;
+    o.asc = !!o.asc; o.game = d.game; o.defaults = o.defaults || []; o.fmt = o.fmt || fmt;
+    // 自己ベスト判定
+    var key = 'site-best-' + d.game, prev = null;
+    try { var sv = localStorage.getItem(key); if (sv != null) prev = +sv; } catch (e) {}
+    o.isBest = o.v > 0 && (prev == null || (o.asc ? o.v < prev : o.v > prev));
+    if (o.isBest) { try { localStorage.setItem(key, o.v); } catch (e) {} }
+    o.best = o.isBest ? o.v : prev;
+    var box = anchor.parentElement, lad = box.querySelector(':scope > .site-lad');
+    if (!lad) {   // ゲーム側で称号一覧を出しているとき：ランキングだけの枠を作る
+      lad = document.createElement('div'); lad.className = 'site-lad';
+      box.insertBefore(lad, anchor);
+    }
+    var titlesHTML = lad.innerHTML.replace(/<h4>[^<]*<\/h4>/, '');
+    lad.innerHTML = '<div class="site-tabs">' + (titlesHTML ? '<button type="button" class="site-tab" data-t="t">称号</button>' : '') +
+      '<button type="button" class="site-tab" data-t="r">ランキング' + (o.isBest ? '<em>NEW</em>' : '') + '</button></div>' +
+      (titlesHTML ? '<div class="site-pane" data-p="t">' + titlesHTML + '</div>' : '') + '<div class="site-pane" data-p="r"></div>';
+    var loaded = false;
+    function show(t) {
+      [].forEach.call(lad.querySelectorAll('.site-tab'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
+      [].forEach.call(lad.querySelectorAll('.site-pane'), function (p) { p.hidden = p.dataset.p !== t; });
+      if (t === 'r' && !loaded) { loaded = true; withRank(function () { window.SiteRank.mount(lad.querySelector('[data-p="r"]'), o); }); }
+    }
+    [].forEach.call(lad.querySelectorAll('.site-tab'), function (b) { b.onclick = function () { show(b.dataset.t); }; });
+    show(o.isBest || !titlesHTML ? 'r' : 't');   // 自己ベストのときはランキングを先に見せる
+  }
+  // ランキングで比べる値：
+  //  1) ゲームが window.__siteRank() を持っていればそれ（{ v, asc, fmt, defaults }）… 四駆のタイムなど
+  //  2) 点数（__siteScore）があれば点数
+  //  3) 点数のないゲームはランキングなし（称号一覧だけ）
+  //  初期の「ほかんこ」の記録：称号の境目が点数と同じものさしのときだけ使う
+  function rankValue() {
+    if (typeof window.__siteRank === 'function') return window.__siteRank();
+    var T = null; try { T = typeof window.__siteTitles === 'function' ? window.__siteTitles() : null; } catch (e) {}
+    var num = T && typeof T.v === 'number' && T.list && T.list.every(function (r) { return typeof r[0] === 'number'; });
+    var th = num ? T.list.map(function (r) { return r[0]; }).filter(function (v) { return v > 0; }) : [];
+    var u = (T && T.unit) || '';
+    if (typeof window.__siteScore === 'function') {
+      var sc = Math.floor(Number(window.__siteScore()) || 0), defs = [];
+      if (num && sc > 0) {
+        if (d.unit === 'sec' && Math.abs(sc - T.v * 100) <= 1) defs = th.map(function (v) { return v * 100; });
+        else if (d.unit !== 'sec' && sc === Math.floor(T.v)) defs = th;
+      }
+      var f = d.unit === 'sec' ? fmt : defs.length && u ? function (v) { return Number(v).toLocaleString() + u; } : function (v) { return Number(v).toLocaleString() + '点'; };
+      return { v: sc, fmt: f, defaults: defs };
+    }
+    return null;
+  }
+  function withRank(cb) {
+    if (window.SiteRank) return cb();
+    var sc = document.createElement('script');
+    sc.src = (me && me.src ? me.src.replace(/site\.js(\?.*)?$/, '') : '../../js/') + 'rank.js';
+    sc.onload = cb; document.head.appendChild(sc);
   }
 
   // 称号の一覧：今回の称号を光らせる。まだ取ったことのない上の称号は「？？？？」にしておく
@@ -230,7 +298,8 @@ window.SITE_API = window.SITE_API || { url: '' };
   function postUrl() {
     var name = document.title.split(' ｜')[0];
     var sc = typeof window.__siteScore === 'function' ? Math.floor(Number(window.__siteScore()) || 0) : 0;
-    var text = sc <= 0 ? '「' + name + '」で遊んだ！'
+    var custom = typeof window.__sitePostText === 'function' ? window.__sitePostText() : null;
+    var text = custom ? custom : sc <= 0 ? '「' + name + '」で遊んだ！'
       : d.unit === 'sec' ? '「' + name + '」で ' + fmt(sc) + ' 耐えた！' : '「' + name + '」で ' + fmt(sc) + ' 点とった！';
     // ページのURLは「…/index.html」を省いた形にそろえ、Xにカード画像を新しく取りに行かせる目印を付ける
     var url = location.origin + location.pathname.replace(/index\.html$/, '') + '?from=x';
@@ -245,6 +314,7 @@ window.SITE_API = window.SITE_API || { url: '' };
   }
   // 各ゲームのスタート時に呼ばれる：ピックアップ用にプレイ回数を数える
   window.__siteStart = function () {
+    rankSent = null;
     if (!GAME || !API) return;
     post({ game: GAME, type: 'start' }).catch(function () {});
   };
@@ -267,7 +337,9 @@ window.SITE_API = window.SITE_API || { url: '' };
   }
 
   // 各ゲームの終了関数の先頭から呼ばれる
+  var overN = 0;
   window.__siteOver = function () {
+    overN++;
     if (paused) resume();
     rawST(function () { decorate(20); }, +d.delay || 60);
   };
