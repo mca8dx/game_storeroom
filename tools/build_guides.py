@@ -10,6 +10,40 @@ e = html.escape
 SER = {x['id']: x['name'].removesuffix('シリーズ') for x in cat['series']}
 def gens(g): return [SER[g['series']]] if g.get('series') in SER else g.get('genres', [])
 
+# 遊び方ページのランキング（上位10人）。値はゲームオーバー画面と同じ（点数。四駆はタイム）
+# unit: 表示の単位（'sec' は 1/100 秒）、asc: 小さいほど上位、defaults: 初期の「ほかんこ」の記録
+RANK_NONE = {'kaki', 'tennis1'}   # 点数がないゲームはランキングなし
+RANK_CONF = {
+    'cupnige': {'unit': 'sec', 'defaults': [9000, 6000, 4000, 2000, 800]},
+    'pinrun': {'unit': 'sec', 'defaults': [9000, 6000, 4000, 2000, 800]},
+    'tako': {'unit': '個', 'defaults': [40, 30, 20, 12, 6]},
+    'pictogram': {'unit': '点', 'defaults': [90, 60, 35, 15]},
+    'urinal': {'unit': '点', 'defaults': [13000, 8000, 4000, 1500]},
+    'm4wd': {'unit': 'sec', 'asc': True, 'defaults': [2200, 2400, 2600, 3000, 3800]},
+}
+def rank_section(gid):
+    if gid in RANK_NONE: return ''
+    c = dict({'unit': '点', 'asc': False, 'defaults': []}, **RANK_CONF.get(gid, {}), game=gid)
+    return ('''
+
+  <section id="rank-sec">
+  <h2>ランキング <small class="beta">ベータ版</small></h2>
+  <div class="rankbox" id="rank"><p class="note">読み込み中…</p></div>
+  <p class="note">自己ベストを更新すると、ゲームオーバー画面の「ランキング」タブから登録できます。</p>
+  </section>
+  <script src="../../js/config.js"></script>
+  <script>(function () {
+    var C = ''' + json.dumps(c, ensure_ascii=False) + ''';
+    var R = window.RANK, sec = document.getElementById('rank-sec');
+    if (!R || !R.mode || R.mode === 'off' || (R.only && R.only.indexOf(C.game) < 0)) { sec.remove(); return; }
+    var s = document.createElement('script'); s.src = '../../js/rank.js';
+    s.onload = function () {
+      var f = C.unit === 'sec' ? function (v) { return (v / 100).toFixed(2) + '秒'; } : function (v) { return Number(v).toLocaleString() + C.unit; };
+      window.SiteRank.mount(document.getElementById('rank'), { game: C.game, asc: C.asc, fmt: f, defaults: C.defaults, isBest: false });
+    };
+    document.body.appendChild(s);
+  })();</script>''')
+
 CSS = '''
 :root{--bg:#fff;--ink:#1d1a2b;--sub:#5f5a72;--line:#e7e3ef;--yel:#ffc93c;--org:#ff7a3d;--pink:#ff5b8a;--soft:#f5f2fa}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
@@ -40,6 +74,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .more a{display:block;text-decoration:none;border:2px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px;font-weight:800}
 .more img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 .more span{display:block;padding:6px 8px}
+h2 small.beta{font-size:11px;font-weight:800;background:var(--pink);color:#fff;border-radius:999px;padding:2px 8px;vertical-align:2px;margin-left:4px}
+.rankbox{border:2px solid var(--line);border-radius:12px;padding:8px}
+.rankbox .site-rkp li{font-size:14px;padding:5px 8px}
+.rankbox .note{text-align:center}
 footer{margin:40px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);text-align:center;color:#9a94ab;font-size:12px}
 footer nav{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
 '''
@@ -98,7 +136,7 @@ def page(g, d):
   <table>
     <tr><th>称号</th><th>{e(tt["label"])}</th></tr>
     {trows}
-  </table>
+  </table>{rank_section(gid)}
 
   <h2>{e(head_more)}</h2>
   <div class="more">{more}</div>

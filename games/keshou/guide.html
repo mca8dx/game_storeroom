@@ -40,6 +40,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .more a{display:block;text-decoration:none;border:2px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px;font-weight:800}
 .more img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 .more span{display:block;padding:6px 8px}
+h2 small.beta{font-size:11px;font-weight:800;background:var(--pink);color:#fff;border-radius:999px;padding:2px 8px;vertical-align:2px;margin-left:4px}
+.rankbox{border:2px solid var(--line);border-radius:12px;padding:8px}
+.rankbox .site-rkp li{font-size:14px;padding:5px 8px}
+.rankbox .note{text-align:center}
 footer{margin:40px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);text-align:center;color:#9a94ab;font-size:12px}
 footer nav{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
 </style>
@@ -66,6 +70,24 @@ footer nav{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bo
     <tr><th>称号</th><th>守った時間</th></tr>
     <tr><td>うるおいの神</td><td class="n">120秒〜</td></tr><tr><td>しっとり職人</td><td class="n">80秒〜</td></tr><tr><td>もちもち肌の人</td><td class="n">50秒〜</td></tr><tr><td>まだカサカサ</td><td class="n">25秒〜</td></tr><tr><td>冬に負けた肌</td><td class="n">はじめから</td></tr>
   </table>
+
+  <section id="rank-sec">
+  <h2>ランキング <small class="beta">ベータ版</small></h2>
+  <div class="rankbox" id="rank"><p class="note">読み込み中…</p></div>
+  <p class="note">自己ベストを更新すると、ゲームオーバー画面の「ランキング」タブから登録できます。</p>
+  </section>
+  <script src="../../js/config.js"></script>
+  <script>(function () {
+    var C = {"unit": "点", "asc": false, "defaults": [], "game": "keshou"};
+    var R = window.RANK, sec = document.getElementById('rank-sec');
+    if (!R || !R.mode || R.mode === 'off' || (R.only && R.only.indexOf(C.game) < 0)) { sec.remove(); return; }
+    var s = document.createElement('script'); s.src = '../../js/rank.js';
+    s.onload = function () {
+      var f = C.unit === 'sec' ? function (v) { return (v / 100).toFixed(2) + '秒'; } : function (v) { return Number(v).toLocaleString() + C.unit; };
+      window.SiteRank.mount(document.getElementById('rank'), { game: C.game, asc: C.asc, fmt: f, defaults: C.defaults, isBest: false });
+    };
+    document.body.appendChild(s);
+  })();</script>
 
   <h2>ほかの日常ゲーム</h2>
   <div class="more"><a href="../pictogram/guide.html"><img src="../../thumbs/pictogram.jpg" alt="ピクトグラム仕分けの画面" loading="lazy"><span>ピクトグラム仕分け</span></a><a href="../urinal/guide.html"><img src="../../thumbs/urinal.jpg" alt="的を狙え 小便器チャレンジの画面" loading="lazy"><span>的を狙え 小便器チャレンジ</span></a></div>

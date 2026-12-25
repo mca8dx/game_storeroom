@@ -40,6 +40,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .more a{display:block;text-decoration:none;border:2px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px;font-weight:800}
 .more img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 .more span{display:block;padding:6px 8px}
+h2 small.beta{font-size:11px;font-weight:800;background:var(--pink);color:#fff;border-radius:999px;padding:2px 8px;vertical-align:2px;margin-left:4px}
+.rankbox{border:2px solid var(--line);border-radius:12px;padding:8px}
+.rankbox .site-rkp li{font-size:14px;padding:5px 8px}
+.rankbox .note{text-align:center}
 footer{margin:40px 0 0;padding:24px 0 40px;border-top:1px solid var(--line);text-align:center;color:#9a94ab;font-size:12px}
 footer nav{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
 </style>
@@ -66,6 +70,24 @@ footer nav{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bo
     <tr><th>称号</th><th>条件</th></tr>
     <tr><td>ピカピカ年越し名人</td><td class="n">年越し・散らかり度15未満</td></tr><tr><td>お掃除できる大人</td><td class="n">年越し・散らかり度45未満</td></tr><tr><td>ぎりぎり年越し</td><td class="n">0:00まで耐える</td></tr><tr><td>あと一歩だった掃除番長</td><td class="n">6,000点以上</td></tr><tr><td>途中であきらめた人</td><td class="n">3,000点以上</td></tr><tr><td>散らかし放題の年越し</td><td class="n">3,000点未満</td></tr>
   </table>
+
+  <section id="rank-sec">
+  <h2>ランキング <small class="beta">ベータ版</small></h2>
+  <div class="rankbox" id="rank"><p class="note">読み込み中…</p></div>
+  <p class="note">自己ベストを更新すると、ゲームオーバー画面の「ランキング」タブから登録できます。</p>
+  </section>
+  <script src="../../js/config.js"></script>
+  <script>(function () {
+    var C = {"unit": "点", "asc": false, "defaults": [], "game": "osouji"};
+    var R = window.RANK, sec = document.getElementById('rank-sec');
+    if (!R || !R.mode || R.mode === 'off' || (R.only && R.only.indexOf(C.game) < 0)) { sec.remove(); return; }
+    var s = document.createElement('script'); s.src = '../../js/rank.js';
+    s.onload = function () {
+      var f = C.unit === 'sec' ? function (v) { return (v / 100).toFixed(2) + '秒'; } : function (v) { return Number(v).toLocaleString() + C.unit; };
+      window.SiteRank.mount(document.getElementById('rank'), { game: C.game, asc: C.asc, fmt: f, defaults: C.defaults, isBest: false });
+    };
+    document.body.appendChild(s);
+  })();</script>
 
   <h2>ほかの季節（冬）ゲーム</h2>
   <div class="more"><a href="../joya/guide.html"><img src="../../thumbs/joya.jpg" alt="除夜の鐘の画面" loading="lazy"><span>除夜の鐘</span></a><a href="../danro/guide.html"><img src="../../thumbs/danro.jpg" alt="暖炉の火番の画面" loading="lazy"><span>暖炉の火番</span></a></div>
