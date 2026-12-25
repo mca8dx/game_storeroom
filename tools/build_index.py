@@ -43,6 +43,12 @@ def gens(g):
 for g in cat['games']:
     g['_g'] = gens(g)
 # 新着（NEW のゲームをいちばん上に）
+# おしらせと新着のあいだの案内（catalog の feature。消せば出ない）
+F = cat.get('feature')
+if F:
+    out.append(f'  <section class="feature" aria-label="{e(F["title"])}">\n    <h2>{e(F["title"])}' + (f' <small>{e(F["tag"])}</small>' if F.get('tag') else '') + '</h2>\n    <ul>\n' +
+               ''.join(f'      <li>{e(t)}</li>\n' for t in F.get('items', [])) + '    </ul>\n' +
+               (f'    <p>{e(F["note"])}</p>\n' if F.get('note') else '') + '  </section>')
 news = [g for g in cat['games'] if g.get('badge') == 'NEW']
 if news:
     out.append('  <section class="shelf fresh">\n    <h2>新着ゲーム</h2>\n    <div class="grid">\n' +

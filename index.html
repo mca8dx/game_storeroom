@@ -99,6 +99,12 @@ h2 small{font-family:"M PLUS Rounded 1c",sans-serif;font-size:12px;color:var(--s
 .news li{display:grid;grid-template-columns:auto 1fr;gap:12px;font-size:13px;line-height:1.6;padding:4px 0;border-top:1px dashed var(--line)}
 .news li:first-child{border-top:0}
 .news time{color:var(--sub);font-variant-numeric:tabular-nums}
+.feature{margin:16px auto 0;max-width:640px;background:#fff8dc;border:2px solid var(--ink);border-radius:16px;padding:12px 16px 10px;box-shadow:0 4px 0 var(--ink)}
+.feature h2{font-size:16px;margin-bottom:6px}
+.feature h2::before{width:8px;height:18px;background:var(--yel)}
+.feature h2 small{font-size:11px;font-weight:800;background:var(--pink);color:#fff;border-radius:999px;padding:2px 8px;vertical-align:2px;margin-left:4px}
+.feature ul{padding-left:1.2em;font-size:13px;line-height:1.7}
+.feature p{font-size:11.5px;color:var(--sub);margin-top:6px}
 /* 棚 */
 .note{font-size:13px;color:var(--sub);margin:-6px 0 14px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
@@ -143,12 +149,23 @@ footer nav{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
   <section class="news" aria-label="おしらせ">
     <h2>おしらせ！</h2>
     <ul>
-      <li><time datetime="2026-12-25">2026.12.25</time><span>ランキング機能（ベータ版）を追加しました。自己ベストを更新すると、ゲームオーバー画面の「ランキング」タブから、ひらがな10文字までの名前で記録を登録できます。各ゲームの上位10人をいつでも見られます。点数のないゲーム（牡蠣むき早対決・ジジイ銃撃戦テニス）は対象外です。ベータ版のため、記録が予告なく消えたり、仕様が変わったりすることがあります。</span></li>
+      <li><time datetime="2026-12-25">2026.12.25</time><span>ランキング機能（ベータ版）を追加しました。</span></li>
       <li><time datetime="2026-12-25">2026.12.25</time><span>各ゲームに「遊び方」ページを追加しました。操作のコツや称号の条件をまとめています。</span></li>
       <li><time datetime="2026-12-24">2026.12.24</time><span>テコ入れいたしました。</span></li>
       <li><time datetime="2026-12-24">2026.12.24</time><span>新作「お肌うるおい大作戦」を追加しました。</span></li>
       <li><time datetime="2026-12-21">2026.12.21</time><span>新ジャンル「季節（冬）」ができました。新作「除夜の鐘」「大晦日お掃除ラッシュ」「暖炉の火番」を追加しました。</span></li>
     </ul>
+  </section>
+
+  <section class="feature" aria-label="ランキング">
+    <h2>ランキング <small>ベータ版</small></h2>
+    <ul>
+      <li>点数のあるゲームで、各ゲームの上位10人が見られます</li>
+      <li>自己ベストを更新すると、ゲームオーバー画面の「ランキング」タブから記録を登録できます</li>
+      <li>名前はひらがな10文字まで</li>
+      <li>牡蠣むき早対決・ジジイ銃撃戦テニスは対象外です</li>
+    </ul>
+    <p>ベータ版のため、記録が予告なく消えたり、仕様が変わったりすることがあります。</p>
   </section>
 
   <section class="shelf fresh">
